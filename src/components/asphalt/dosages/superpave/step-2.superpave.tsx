@@ -22,6 +22,7 @@ import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { t } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import useAuth from '@/contexts/auth';
 import CreateMaterialDosageTable from './tables/createMaterialDosageTable';
 
 const AGGREGATE_TYPES = ['coarseAggregate', 'fineAggregate', 'filler'];
@@ -205,9 +206,18 @@ const MaterialGranulometry = ({
 /* Step 2                                                                      */
 /* -------------------------------------------------------------------------- */
 
-const Superpave_Step2_GranulometryEssay = ({ setNextDisabled }: EssayPageProps & { superpave: Superpave_SERVICE }) => {
-  const data = useSuperpaveStore((state) => state.granulometryEssayData);
-  const setData = useSuperpaveStore((state) => state.setData);
+
+const Superpave_Step2_GranulometryEssay = ({
+  setNextDisabled,
+  superpave,
+}: EssayPageProps & { superpave: Superpave_SERVICE }) => {
+  const { user } = useAuth();
+const { granulometryEssayData: data, setData } = useSuperpaveStore();
+
+  const fetchMaterials = async () => {
+  if (!user?._id) return [];
+  return superpave.get_materialsByUserId(user._id);
+};
 
   const myRef = useRef<any>({});
   // Qual coluna foi editada por último, por material. Só decide o que preservar
@@ -386,7 +396,7 @@ const Superpave_Step2_GranulometryEssay = ({ setNextDisabled }: EssayPageProps &
 
   return (
     <Box>
-      <CreateMaterialDosageTable onRowClick={(row: any) => handleClickedMaterial(row)} />
+      <CreateMaterialDosageTable onRowClick={(row: any) => handleClickedMaterial(row)} fetchMaterials={fetchMaterials}/>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', mt: '20px' }}>
         <Button variant="outlined" onClick={() => setModalIsOpen(true)}>
