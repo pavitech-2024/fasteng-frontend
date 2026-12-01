@@ -12,9 +12,10 @@ import DeleteMaterialModal from '@/components/templates/modals/deleteMaterialMod
 
 interface ICreateMaterialDosageTable {
   onRowClick: (row: any) => void;
+  fetchMaterials: () => Promise<AsphaltMaterial[]>;
 }
 
-const CreateMaterialDosageTable = ({ onRowClick }: ICreateMaterialDosageTable) => {
+const CreateMaterialDosageTable = ({onRowClick, fetchMaterials,}: ICreateMaterialDosageTable) => { {
   const [modalIsOpen, setModalIsOpen] = useState(false);
   const { granulometryEssayData: data, setData } = useSuperpaveStore();
 
@@ -89,7 +90,7 @@ const CreateMaterialDosageTable = ({ onRowClick }: ICreateMaterialDosageTable) =
     const prevMaterialsData = [...data.materials];
 
     if (material.type === 'asphaltBinder' || material.type === 'CAP') {
-      // Verifica se jÃ¡ existe um material do mesmo tipo
+      // Verifica se já existe um material do mesmo tipo
       const existingIndex = prevMaterialsData.findIndex((m) => m.type === 'asphaltBinder' || m.type === 'CAP');
 
       if (existingIndex !== -1) {
@@ -165,7 +166,7 @@ const CreateMaterialDosageTable = ({ onRowClick }: ICreateMaterialDosageTable) =
     { field: 'boughtDate', headerName: t('asphalt.materials.collectionDate') },
     {
       field: 'actions',
-      headerName: 'AÃ§Ãµes',
+      headerName: 'Ações',
       renderCell: ({ row }) => {
         return (
           <Box sx={{ display: 'flex' }}>
@@ -231,6 +232,8 @@ const CreateMaterialDosageTable = ({ onRowClick }: ICreateMaterialDosageTable) =
     }
   }, [data.materials]);
 
+const [registered, setRegistered] = useState<AsphaltMaterial[]>([]);
+
 useEffect(() => {
   console.log('buscando materiais...');
   fetchMaterials()
@@ -250,6 +253,7 @@ const handleSelectRegistered = (id: string) => {
 
   return (
     <Box>
+      <DeleteMaterialModal
         isOpen={deleteModalIsOpen}
         setIsOpen={setDeleteModalIsOpen}
         rowToDelete={selectedRow}
@@ -259,15 +263,6 @@ const handleSelectRegistered = (id: string) => {
         }}
         searchBy={'name'}
       />
-<<<<<<< Updated upstream
-      <Button
-        onClick={() => setModalIsOpen(true)}
-        variant="contained"
-        sx={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginY: '1rem' }}
-      >
-        <AddIcon /> Novo Material
-      </Button>
-=======
        <Box
         sx={{
           display: 'flex',
@@ -299,7 +294,6 @@ const handleSelectRegistered = (id: string) => {
   ))}
 </TextField>
       </Box>
->>>>>>> Stashed changes
 
       {data.materials?.length > 0 && (
         <DataGrid
@@ -339,7 +333,7 @@ const handleSelectRegistered = (id: string) => {
         createdMaterial={(material: AsphaltMaterial) => {
           const updatedMaterials = [...data.materials, material];
           setData({ step: 1, key: 'materials', value: updatedMaterials });
-          // chama o addNewMaterial imediatamente apÃ³s inserir
+          // chama o addNewMaterial imediatamente após inserir
           setTimeout(() => {
             addNewMaterial(material); // <-- safe para evitar race conditions do React
           }, 0);
@@ -348,5 +342,8 @@ const handleSelectRegistered = (id: string) => {
     </Box>
   );
 };
+};
 
 export default CreateMaterialDosageTable;
+
+
