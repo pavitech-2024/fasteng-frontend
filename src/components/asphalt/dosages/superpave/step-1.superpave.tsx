@@ -1,6 +1,6 @@
 import Superpave_SERVICE from '@/services/asphalt/dosages/superpave/superpave.service';
 import { EssayPageProps } from '../../../templates/essay/index';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import useAuth from '@/contexts/auth';
 import useSuperpaveStore from '@/stores/asphalt/superpave/superpave.store';
 import { t } from 'i18next';
@@ -52,17 +52,19 @@ const Superpave_Step1_GeneralData = ({
     if (value === null || (typeof value === 'string' && value.trim() === '')) {
       return false;
     }
-
     return true;
   });
 
-  // Atualizar o estado nextDisabled com base na verificação
-  if (allRequiredFieldsFilled && nextDisabled) {
-    setNextDisabled(false);
-  } else if (!allRequiredFieldsFilled && !nextDisabled) {
-    setNextDisabled(true);
-  }
-
+  useEffect(() => {
+    if (allRequiredFieldsFilled && nextDisabled) {
+      setNextDisabled(false);
+    } else if (!allRequiredFieldsFilled && !nextDisabled) {
+      setNextDisabled(true);
+    }
+  }, [allRequiredFieldsFilled, nextDisabled, setNextDisabled]);
+  
+  
+  
   return (
     <>
       {loading ? (
