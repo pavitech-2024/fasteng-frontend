@@ -1,4 +1,3 @@
-
 import InputEndAdornment from '@/components/atoms/inputs/input-endAdornment';
 import NumericCell from '@/components/atoms/inputs/numeric-cell';
 import GranulometryCustomSeriesModal from '@/components/atoms/modals/GranulometryCustomSeriesModal';
@@ -29,10 +28,6 @@ const AGGREGATE_TYPES = ['coarseAggregate', 'fineAggregate', 'filler'];
 const BINDER_TYPES = ['asphaltBinder', 'CAP'];
 
 type Validation = ReturnType<typeof validateGranulometry>;
-
-/* -------------------------------------------------------------------------- */
-/* Tabela de um material                                                       */
-/* -------------------------------------------------------------------------- */
 
 interface MaterialGranulometryProps {
   granulometry: any;
@@ -113,7 +108,12 @@ const MaterialGranulometry = ({
   const handleClearTable = () => {
     if (rows.length === 0) return;
     onEditKind('retained');
-    onCommitRows(recalcFromRetained(rows.map((r) => ({ ...r, retained: 0 })), mass));
+    onCommitRows(
+      recalcFromRetained(
+        rows.map((r) => ({ ...r, retained: 0 })),
+        mass
+      )
+    );
   };
 
   return (
@@ -202,51 +202,34 @@ const MaterialGranulometry = ({
   );
 };
 
-/* -------------------------------------------------------------------------- */
-/* Step 2                                                                      */
-/* -------------------------------------------------------------------------- */
-
-
 const Superpave_Step2_GranulometryEssay = ({
+  nextDisabled,
   setNextDisabled,
   superpave,
 }: EssayPageProps & { superpave: Superpave_SERVICE }) => {
   const { user } = useAuth();
-const { granulometryEssayData: data, setData } = useSuperpaveStore();
+  const { granulometryEssayData: data, setData } = useSuperpaveStore();
 
   const fetchMaterials = async () => {
-  if (!user?._id) return [];
-  return superpave.get_materialsByUserId(user._id);
-};
+    if (!user?._id) return [];
+    return superpave.get_materialsByUserId(user._id);
+  };
 
   const myRef = useRef<any>({});
-  // Qual coluna foi editada por último, por material. Só decide o que preservar
-  // quando a massa muda: os gramas medidos ou a curva de passantes.
   const lastEdited = useRef<Record<string, 'retained' | 'passant'>>({});
 
   const [modalIsOpen, setModalIsOpen] = useState(false);
 
   const granulometrys: any[] = data.granulometrys ?? [];
 
-  // Índices reais dentro de data.granulometrys. Nunca reindexar a lista filtrada:
-  // era daí que vinha o descasamento entre material_mass e table_data.
   const aggregateIndexes = useMemo(
     () => granulometrys.map((g, i) => (AGGREGATE_TYPES.includes(g?.material?.type) ? i : -1)).filter((i) => i >= 0),
     [granulometrys]
   );
 
-  /* ----------------------------- série de peneiras ------------------------ */
-
-  // Uma série só, personalizada, compartilhada por todos os agregados.
-  // O fallback lê a série do primeiro agregado para não perder dosagem antiga.
   const sieveSeries: Sieve[] = data.sieve_series ?? granulometrys[aggregateIndexes[0]]?.sieve_series ?? [];
   const hasSeries = sieveSeries.length > 0;
 
-  /**
-   * Aplica a série a TODOS os agregados de uma vez. Os gramas já digitados são
-   * preservados por peneira: quem continua na nova série mantém o valor, quem
-   * sai é descartado, quem entra começa zerado.
-   */
   const applySeries = (sieves: Sieve[]) => {
     if (sieves.length === 0) return;
 
@@ -271,8 +254,6 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
     setData({ step: 1, key: 'sieve_series', value: sieves });
   };
 
-  /* -------------------------------- validação ----------------------------- */
-
   const validations = useMemo(() => {
     const map: Record<number, Validation> = {};
     aggregateIndexes.forEach((i) => {
@@ -282,7 +263,6 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
     return map;
   }, [granulometrys, aggregateIndexes]);
 
-  /** Único ponto de escrita das granulometrias no store. */
   const updateGranulometry = (index: number, patch: Record<string, any>) => {
     const next = granulometrys.map((g, i) => (i === index ? { ...g, ...patch } : g));
     setData({ step: 1, key: 'granulometrys', value: next });
@@ -304,11 +284,8 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
     const kind = lastEdited.current[granulometry.material._id] ?? 'retained';
     const result = kind === 'retained' ? recalcFromRetained(rows, newMass) : recalcFromPassant(rows, newMass);
 
-    // Uma escrita só: massa e tabela saem sempre coerentes entre si.
     updateGranulometry(index, { material_mass: newMass, table_data: result.rows, bottom: result.bottom });
   };
-
-  /* ---------------------------------- CAP --------------------------------- */
 
   const binderRows = data.viscosity?.dataPoints ?? [];
 
@@ -318,8 +295,9 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
   const updateBinderPoint = (id: number, key: 'temperature' | 'viscosity', value: number | null) =>
     setBinderPoints(binderRows.map((point) => (point.id === id ? { ...point, [key]: value } : point)));
 
-  const binderIsComplete = binderRows.every(
-    (point) => point.temperature !== null && point.temperature !== undefined && point.viscosity
+  const binderIsComplete = useMemo(
+    () => binderRows.every((point) => point.temperature !== null && point.temperature !== undefined && point.viscosity),
+    [binderRows]
   );
 
   const handleAdd = () => {
@@ -373,21 +351,22 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
     </Box>
   );
 
-  /* ------------------------------ liberação ------------------------------- */
+  const canAdvance =
+    hasSeries &&
+    !!data.materials?.some((m) => m.type === 'coarseAggregate') &&
+    !!data.materials?.some((m) => m.type === 'fineAggregate') &&
+    !!data.materials?.some((m) => BINDER_TYPES.includes(m.type)) &&
+    aggregateIndexes.length > 0 &&
+    aggregateIndexes.every((i) => (granulometrys[i].table_data?.length ?? 0) > 0 && validations[i]?.isValid) &&
+    binderIsComplete;
 
   useEffect(() => {
-    const hasCoarseAggregate = data.materials?.some((m) => m.type === 'coarseAggregate');
-    const hasFineAggregate = data.materials?.some((m) => m.type === 'fineAggregate');
-    const hasBinder = data.materials?.some((m) => BINDER_TYPES.includes(m.type));
-
-    const tablesAreValid =
-      aggregateIndexes.length > 0 &&
-      aggregateIndexes.every((i) => (granulometrys[i].table_data?.length ?? 0) > 0 && validations[i]?.isValid);
-
-    setNextDisabled(
-      !(hasSeries && hasCoarseAggregate && hasFineAggregate && hasBinder && tablesAreValid && binderIsComplete)
-    );
-  }, [data.materials, hasSeries, aggregateIndexes, validations, granulometrys, binderIsComplete, setNextDisabled]);
+    if (canAdvance && nextDisabled) {
+      setNextDisabled(false);
+    } else if (!canAdvance && !nextDisabled) {
+      setNextDisabled(true);
+    }
+  }, [canAdvance, nextDisabled, setNextDisabled]);
 
   const handleClickedMaterial = (row: any) => {
     const targetRef = myRef.current[row.name];
@@ -396,7 +375,10 @@ const { granulometryEssayData: data, setData } = useSuperpaveStore();
 
   return (
     <Box>
-      <CreateMaterialDosageTable onRowClick={(row: any) => handleClickedMaterial(row)} fetchMaterials={fetchMaterials}/>
+      <CreateMaterialDosageTable
+        onRowClick={(row: any) => handleClickedMaterial(row)}
+        fetchMaterials={fetchMaterials}
+      />
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', mt: '20px' }}>
         <Button variant="outlined" onClick={() => setModalIsOpen(true)}>
