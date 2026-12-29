@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material';
+import { Backdrop, Box, ButtonBase, Typography } from '@mui/material';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { t } from 'i18next';
@@ -15,12 +15,14 @@ import {
   LibraryIcon,
   AbcpIcon,
 } from '@/assets';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ReportError from '@/components/templates/modals/reportError';
+import { layout } from '@/components/config/theme/tokens';
 
 interface NavbarProps {
   open: boolean;
   app: string;
+  onClose: () => void;
 }
 
 interface ItemProps {
@@ -32,13 +34,11 @@ interface ItemProps {
   sub?: { name: string; link: string; icon: JSX.Element }[];
 }
 
-export default function Navbar({ open, app }: NavbarProps) {
+export default function Navbar({ open, app, onClose }: NavbarProps) {
   const Router = useRouter();
   const [openModal, setOpenModal] = useState(false);
 
-  const isMaterialResumePage = Router.pathname.includes('/materials/material/');
-
-  const IconStyle = { color: 'primaryTons.white', fontSize: '1.5rem' };
+  const IconStyle = { color: 'primaryTons.white', fontSize: '1.375rem' };
 
   const Items: ItemProps[] = [
     { name: t('navbar.home'), link: '/home', app: 'common', icon: <HomeIcon sx={IconStyle} />, type: 'single' },
@@ -163,151 +163,131 @@ export default function Navbar({ open, app }: NavbarProps) {
       icon: <LibraryIcon sx={IconStyle} />,
       type: 'single',
     },
-
-    {
-      name: t('navbar.report'),
-      link: '',
-      app: 'common',
-      icon: <ReportIcon sx={IconStyle} />,
-      type: 'single',
-    },
   ].filter((item) => item.app === Router.pathname.split('/')[1] || item.app === 'common');
 
-  // when the user scroll the page, the navbar will be fixed on the top
-  window.addEventListener('scroll', () => {
-    if (document.getElementById('navbar')) {
-      if (window.scrollY === 0) document.getElementById('navbar').style.paddingTop = '52px';
-      else document.getElementById('navbar').style.paddingTop = '0';
-    }
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open, onClose]);
+
+  const isCurrent = (link: string) => Router.pathname === link || Router.pathname.startsWith(`${link}/`);
+
+  const expandedStyles = {
+    width: `${layout.navbarExpandedWidth}px`,
+    '& .navbar-sub': { display: 'block' },
+  };
+
+  const itemStyles = (current: boolean) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    width: '100%',
+    height: '44px',
+    borderRadius: 1,
+    color: 'primaryTons.white',
+    textDecoration: 'none',
+    overflow: 'clip',
+    bgcolor: current ? 'primaryTons.lightGray' : 'transparent',
+    boxShadow: current ? (theme) => `inset 3px 0 0 ${theme.palette.primary.main}` : 'none',
+    ':hover': { bgcolor: 'primaryTons.lightGray' },
+    '&:focus-visible, &.Mui-focusVisible': {
+      outline: '2px solid',
+      outlineColor: 'primary.main',
+      outlineOffset: '-2px',
+    },
   });
 
-  return (
-    <Box
-      sx={{
-        position: 'fixed',
-        zIndex: 99,
-        display: { mobile: `${open ? 'flex' : 'none'}`, notebook: 'flex' },
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        width: `${open ? '225px' : '52px'}`,
-        pt: { mobile: '52px', notebook: '0' },
-        mt: isMaterialResumePage ? '0' : '-52px',
-        bgcolor: 'primaryTons.mainGray',
-        height: '100vh',
-        transition: 'width 0.5s, padding-top 0.2s',
-        ':hover': {
-          width: '225px',
-        },
-      }}
-      id="navbar"
-      component="nav"
-    >
-      {Items.map((item) => {
-        const subLength = item.sub ? item.sub.length : 0;
+  const renderContent = (name: string, icon: JSX.Element, current: boolean) => (
+    <>
+      <Box sx={{ width: '40px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {icon}
+      </Box>
+      <Typography
+        component="span"
+        sx={{ pl: 1, fontSize: '.875rem', fontWeight: current ? 700 : 400, whiteSpace: 'nowrap' }}
+      >
+        {name}
+      </Typography>
+    </>
+  );
 
-        if (item.app === 'common' || item.app === app)
+  return (
+    <>
+      <Backdrop
+        open={open}
+        onClick={onClose}
+        sx={{ display: { notebook: 'none' }, zIndex: (theme) => theme.zIndex.appBar - 2 }}
+      />
+      <Box
+        sx={{
+          position: 'fixed',
+          top: `${layout.topbarHeight}px`,
+          bottom: 0,
+          left: 0,
+          zIndex: (theme) => theme.zIndex.appBar - 1,
+          display: { mobile: open ? 'flex' : 'none', notebook: 'flex' },
+          flexDirection: 'column',
+          gap: '4px',
+          p: 1,
+          width: `${layout.navbarWidth}px`,
+          bgcolor: 'primaryTons.mainGray',
+          overflowX: 'hidden',
+          overflowY: 'auto',
+          scrollbarWidth: 'none',
+          transition: 'width 0.2s ease',
+          '& .navbar-sub': { display: 'none' },
+          ...(open && expandedStyles),
+          // O menu recolhido também se expande ao receber foco, para funcionar sem mouse.
+          '&:hover, &:focus-within': expandedStyles,
+        }}
+        id="navbar"
+        component="nav"
+        aria-label={t('navbar.label')}
+      >
+        {Items.filter((item) => item.app === 'common' || item.app === app).map((item) => {
+          const current = item.sub ? item.sub.some((subItem) => isCurrent(subItem.link)) : isCurrent(item.link);
+
           return (
-            <Box
-              key={item.name}
-              sx={{
-                height: '52px',
-                width: 'inherit',
-                overflow: 'hidden',
-                transition: 'height .4s ease-in-out',
-                ':hover': {
-                  height: item.type === 'double' ? `calc(52px + (52px * ${subLength.toString()}))` : '52px',
-                },
-              }}
-            >
-              <Link
+            <Box key={item.name} sx={{ flexShrink: 0 }}>
+              <Box
+                component={Link}
                 href={item.link}
-                style={{
-                  textDecoration: 'none',
-                  position: item.name === t('navbar.report') ? 'absolute' : 'static',
-                  bottom: item.name === t('navbar.report') && '0',
-                  width: '100%',
-                }}
-                onClick={item.name === t('navbar.report') ? () => setOpenModal((prev) => !prev) : undefined}
+                aria-current={current && !item.sub ? 'page' : undefined}
+                sx={itemStyles(current)}
               >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyItems: 'start',
-                    alignItems: 'center',
-                    width: '100%',
-                    height: '52px',
-                    transition: 'background .3s ease-in-out, border .1s',
-                    overflow: 'hidden',
-                    borderRight: `${Router.pathname.includes(item.link) && '3px solid'}`,
-                    borderColor: 'primary.main',
-                    ':hover': { bgcolor: 'primary.main' },
-                  }}
-                >
-                  <Box sx={{ width: '52px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {item.icon}
-                  </Box>
-                  <Typography
-                    sx={{
-                      width: 'calc(100% - 52px)',
-                      height: '52px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      fontSize: '.8125rem',
-                      fontWeight: 700,
-                      lineHeight: '.9375rem',
-                      whiteSpace: 'nowrap',
-                      color: 'primaryTons.white',
-                      transition: 'color .5s ease-in-out',
-                    }}
-                  >
-                    {item.name}
-                  </Typography>
-                </Box>
-              </Link>
-              {item.type === 'double' &&
-                item?.sub.map((subItem) => {
-                  return (
-                    <Link key={subItem.name} href={subItem.link} style={{ textDecoration: 'none' }}>
+                {renderContent(item.name, item.icon, current)}
+              </Box>
+              {item.sub && (
+                <Box className="navbar-sub" sx={{ pl: 3, pt: '4px' }}>
+                  {item.sub.map((subItem) => {
+                    const subCurrent = isCurrent(subItem.link);
+
+                    return (
                       <Box
-                        sx={{
-                          display: 'flex',
-                          bgcolor: 'primaryTons.lightGray',
-                          justifyItems: 'flex-start',
-                          alignItems: 'center',
-                          width: '100%',
-                          pl: '15%',
-                          height: '52px',
-                          transition: 'background .3s ease-in-out, border .1s',
-                          overflow: 'hidden',
-                          borderRight: `${Router.pathname.includes(item.link) && '3px solid'}`,
-                          borderColor: 'primaryTons.darkGray',
-                          ':hover': { bgcolor: 'primary.main' },
-                        }}
+                        key={subItem.name}
+                        component={Link}
+                        href={subItem.link}
+                        aria-current={subCurrent ? 'page' : undefined}
+                        sx={{ ...itemStyles(false), height: '40px' }}
                       >
-                        <Box sx={{ width: '52px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {subItem.icon}
-                        </Box>
-                        <Typography
-                          sx={{
-                            fontSize: '.8125rem',
-                            fontWeight: 700,
-                            lineHeight: '.9375rem',
-                            whiteSpace: 'nowrap',
-                            color: 'primaryTons.white',
-                            transition: 'color .5s ease-in-out',
-                          }}
-                        >
-                          {subItem.name}
-                        </Typography>
+                        {renderContent(subItem.name, subItem.icon, subCurrent)}
                       </Box>
-                    </Link>
-                  );
-                })}
+                    );
+                  })}
+                </Box>
+              )}
             </Box>
           );
-      })}
+        })}
 
-      <ReportError openModalProp={openModal} />
-    </Box>
+        <ButtonBase onClick={() => setOpenModal(true)} sx={{ ...itemStyles(false), flexShrink: 0, mt: 'auto' }}>
+          {renderContent(t('navbar.report'), <ReportIcon sx={IconStyle} />, false)}
+        </ButtonBase>
+      </Box>
+
+      <ReportError openModalProp={openModal} onClose={() => setOpenModal(false)} />
+    </>
   );
 }

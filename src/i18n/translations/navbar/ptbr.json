@@ -23,5 +23,9 @@
   "description.library": "Ficou com alguma dúvida? Veja na nossa biblioteca materiais complementares sobre os ensaios",
   "description.long.materials": "Organize seus ensaios de forma eficiente! Registre os materiais que serão utilizados, armazenando todas as informações necessárias  sobre cada item em um único local. Facilite seu trabalho, mantendo todos os  detalhes importantes centralizados para uma gestão mais eficaz.",
   "description.long.abcp": "Com posse dos dados necessários para a dosagem ABCP, insira os valores na  plataforma para determinar as proporções ideais de materiais, como cimento, agregados, água e aditivos, na produção de concreto, na qual essa metodologia de dosagem visa garantir que a mistura atenda aos requisitos específicos de resistência, durabilidade e trabalhabilidade, resultando em um concreto de alta qualidade para diversas aplicações.",
-  "description.abcp": "Com dados da dosagem ABCP, insira na plataforma para determinar as proporções ideais de cimento, agregados, água e aditivos, garantindo qualidade e atendimento a requisitos específicos de concreto."
+  "description.abcp": "Com dados da dosagem ABCP, insira na plataforma para determinar as proporções ideais de cimento, agregados, água e aditivos, garantindo qualidade e atendimento a requisitos específicos de concreto.",
+  "navbar.label": "Navegação principal",
+  "navbar.toggle": "Abrir ou fechar o menu",
+  "navbar.userMenu": "Menu do usuário",
+  "description.close": "Fechar"
 }

@@ -1,5 +1,5 @@
 import { NextPage } from 'next';
-import MaterialsTemplate from '@/components/templates/materials';
+import MaterialsTemplate, { MaterialsError, MaterialsLoading } from '@/components/templates/materials';
 import { SoilSample } from '@/interfaces/soils';
 import { DropDownOption } from '@/components/atoms/inputs/dropDown';
 import { useEffect, useState } from 'react';
@@ -7,9 +7,7 @@ import samplesService from '@/services/soils/soils-samples.service';
 import useAuth from '@/contexts/auth';
 import CreateEditSoilSampleModal from '@/components/templates/modals/createEditSoilSample';
 import { t } from 'i18next';
-import Loading from '@/components/molecules/loading';
 import { PageGenericContainer as Container } from '@/components/organisms/pageContainer';
-import { Box } from '@mui/material';
 
 const Samples: NextPage = () => {
   const types: DropDownOption[] = [
@@ -27,6 +25,7 @@ const Samples: NextPage = () => {
   const { user } = useAuth();
   const [samples, setSamples] = useState<SoilSample[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<boolean>(false);
 
   useEffect(() => {
     samplesService
@@ -37,6 +36,8 @@ const Samples: NextPage = () => {
       })
       .catch((error) => {
         console.error('Failed to load samples:', error);
+        setError(true);
+        setLoading(false);
       });
   }, [user]);
 
@@ -48,10 +49,12 @@ const Samples: NextPage = () => {
       setSamples(updatedSamples);
     } catch (error) {
       console.error('Failed to delete sample:', error);
+      throw error;
     }
   };
 
   const addNewSample = () => {
+    setError(false);
     setLoading(true);
     samplesService
       .getSamplesByUserId(user._id)
@@ -61,6 +64,8 @@ const Samples: NextPage = () => {
       })
       .catch((error) => {
         console.error('Failed to load samples:', error);
+        setError(true);
+        setLoading(false);
       });
   };
 
@@ -78,9 +83,9 @@ const Samples: NextPage = () => {
   return (
     <Container>
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-          <Loading />
-        </Box>
+        <MaterialsLoading />
+      ) : error ? (
+        <MaterialsError onRetry={addNewSample} />
       ) : (
         <MaterialsTemplate
           materials={samples}

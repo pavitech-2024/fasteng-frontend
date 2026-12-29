@@ -294,7 +294,7 @@ const CreateEditMaterialModal = ({
         (material.type === 'asphaltBinder' && material.description.classification_AMP === null)
       }
     >
-      <Box sx={{ mb: '1rem' }}>
+      <Box>
         <Box
           sx={{
             display: 'grid',
@@ -302,10 +302,8 @@ const CreateEditMaterialModal = ({
               mobile: '1fr',
               notebook: '1fr 1fr',
             },
-            gap: {
-              mobile: '.6rem .8rem',
-              notebook: '1.2rem .8rem',
-            },
+            columnGap: 2,
+            rowGap: 1,
           }}
         >
           {getInputs().map((input) => {
@@ -354,12 +352,14 @@ const CreateEditMaterialModal = ({
           })}
         </Box>
         <TextField
-          sx={{ mt: '.8rem' }}
+          sx={{ mt: 1 }}
           label={t('samples.comments')}
           variant="standard"
           value={material.description.observation}
           onChange={(e) => changeMaterial('observation', e.target.value)}
           fullWidth
+          multiline
+          minRows={2}
         />
       </Box>
     </ModalBase>

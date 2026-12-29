@@ -39,12 +39,16 @@ export const Stepper = ({ stepperData, activeStep, variant }: StepperProps) => {
               '& .MuiSvgIcon-root.MuiStepIcon-root.Mui-completed': {
                 color: 'secondaryTons.green',
               },
+              '& .MuiSvgIcon-root.MuiStepIcon-root:not(.Mui-active, .Mui-completed)': {
+                color: 'divider',
+              },
               '& .MuiStepIcon-text': {
-                fill: 'primaryTons.white',
+                fill: 'text.primary',
+                fontWeight: 500,
               },
               '& .MuiStepLabel-label.MuiStepLabel-alternativeLabel': {
-                fontSize: '0.8rem',
-                fontWeight: '700',
+                fontSize: '0.8125rem',
+                fontWeight: 500,
               },
               '& .MuiStepLabel-label.MuiStepLabel-label.Mui-completed': {
                 color: variant === 'multicolor' && 'secondaryTons.green',
@@ -76,8 +80,8 @@ export const StepperWelcome = ({ stepperData, variant }: StepperWelcomeProps) =>
               fill: '#FCFCFC', // primaryTons.white
             },
             '& .MuiStepLabel-label.MuiStepLabel-alternativeLabel': {
-              fontSize: '0.8rem',
-              fontWeight: '700',
+              fontSize: '0.8125rem',
+              fontWeight: 500,
             },
             '& .MuiStepLabel-label.MuiStepLabel-label': {
               color: variant === 'multicolor' && 'primaryTons.mainGray',

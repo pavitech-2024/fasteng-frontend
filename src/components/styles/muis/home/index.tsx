@@ -1,4 +1,4 @@
-import { Card, Box } from '@mui/material';
+import { Box, Card, CardActionArea } from '@mui/material';
 import { NextPage } from 'next';
 
 interface Props {
@@ -11,83 +11,44 @@ interface Props {
 }
 
 export const CardApp: NextPage<Props> = ({ element, onClick }) => (
-  <Card
-    onClick={onClick}
-    sx={{
-      width: {
-        mobile: '320px',
-        notebook: '220px',
-        desktop: '280px',
-        ultrawide: '320px',
-      },
-      height: {
-        mobile: '90px',
-        notebook: '220px',
-        desktop: '260px',
-        ultrawide: '300px',
-      },
-      borderRadius: '20px',
-      boxShadow: 'unset',
-      display: 'flex',
-      flexDirection: { mobile: 'row', notebook: 'column' },
-      cursor: 'pointer',
-      backgroundColor: 'white',
-      ':hover': {
-        boxShadow: '0px 0px 10px 0px rgba(0,0,0,0.7)',
-        transition: 'all .2s',
-      },
-    }}
-  >
-    <Box
+  <Card variant="outlined" sx={{ ':hover': { borderColor: 'primary.main' } }}>
+    <CardActionArea
+      onClick={onClick}
       sx={{
-        backgroundColor: 'primaryTons.darkGray',
-        height: { mobile: '100%', notebook: '75%' },
-        width: { mobile: '90px', notebook: '100%' },
+        height: '100%',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: { mobile: 'row', notebook: 'column' },
+        alignItems: 'stretch',
       }}
     >
+      {/* As ilustrações têm traços claros e dependem do fundo escuro. */}
       <Box
         sx={{
-          height: {
-            mobile: '50px',
-            notebook: '110px',
-            desktop: '130px',
-          },
-          width: 'auto',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          width: { mobile: '96px', notebook: '100%' },
+          height: { mobile: '88px', notebook: '176px' },
+          bgcolor: 'primaryTons.mainGray',
+          '& svg': { height: { mobile: '52px', notebook: '112px' }, width: 'auto' },
         }}
       >
         {element.icon}
       </Box>
-    </Box>
-    <Box
-      sx={{
-        backgroundColor: 'primary.main',
-        height: { mobile: '100%', notebook: '25%' },
-        width: { mobile: '230px', notebook: '100%' },
-        display: 'flex',
-        textAlign: { mobile: 'left', notebook: 'center' },
-        justifyContent: { mobile: 'start', notebook: 'center' },
-        alignItems: 'center',
-        p: { mobile: '0 4vw', notebook: '0 2vw' },
-        fontSize: {
-          mobile: '1.25rem',
-          notebook: '1.35rem',
-          desktop: '1.45rem',
-          ultrawide: '1.65rem',
-        },
-        fontWeight: '500',
-        color: 'primaryTons.white',
-        lineHeight: {
-          mobile: 'auto',
-          notebook: '1.35rem',
-          desktop: '1.5rem',
-          ultrawide: '2rem',
-        },
-      }}
-    >
-      {element.name}
-    </Box>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          px: 2.5,
+          py: 2,
+          flexGrow: 1,
+          fontSize: '1.125rem',
+          fontWeight: 500,
+        }}
+      >
+        {element.name}
+      </Box>
+    </CardActionArea>
   </Card>
 );

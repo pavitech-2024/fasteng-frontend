@@ -5,11 +5,17 @@ import Api from '@/api';
 
 export interface IReportErrorProps {
   openModalProp: boolean;
+  onClose?: () => void;
 }
 
-export default function ReportError({ openModalProp }: IReportErrorProps) {
+export default function ReportError({ openModalProp, onClose }: IReportErrorProps) {
   const [openModal, setOpenModal] = useState(openModalProp);
   const [emailStatusMessage, setEmailStatusMessage] = useState('');
+
+  const closeModal = () => {
+    setOpenModal(false);
+    onClose?.();
+  };
 
   const [modalValues, setModalValues] = useState({
     subject: '',
@@ -71,7 +77,7 @@ export default function ReportError({ openModalProp }: IReportErrorProps) {
           body: '',
         });
 
-        setTimeout(() => setOpenModal(false), 3000);
+        setTimeout(closeModal, 3000);
         setTimeout(() => setEmailStatusMessage(''));
       } else {
         setEmailStatusMessage('Ocorreu um erro ao enviar o email');
@@ -83,11 +89,11 @@ export default function ReportError({ openModalProp }: IReportErrorProps) {
 
   return (
     <ModalBase
-      title={'Reportar Erro'}
-      leftButtonTitle={'cancelar'}
-      rightButtonTitle={'enviar'}
+      title={'Reportar erro'}
+      leftButtonTitle={'Cancelar'}
+      rightButtonTitle={'Enviar'}
       onCancel={() => {
-        setOpenModal(false);
+        closeModal();
         setModalValues({
           subject: '',
           contact: '',
@@ -106,7 +112,7 @@ export default function ReportError({ openModalProp }: IReportErrorProps) {
         <Grid container spacing={2}>
           <Grid container item spacing={2}>
             {getModalInput().map((input) =>
-              input.label !== 'texto' ? (
+              input.key !== 'body' ? (
                 <Grid item key={input.label} component="div" width={'inherit'}>
                   <TextField
                     label={input.label}
@@ -122,7 +128,7 @@ export default function ReportError({ openModalProp }: IReportErrorProps) {
           </Grid>
           <Grid container item>
             {getModalInput().map((input) =>
-              input.label === 'texto' ? (
+              input.key === 'body' ? (
                 <Grid item key={input.label} component="div" width={'inherit'}>
                   <TextField
                     label={input.label}
@@ -142,13 +148,13 @@ export default function ReportError({ openModalProp }: IReportErrorProps) {
 
         {emailStatusMessage.length > 0 && (
           <Typography
+            role="status"
             sx={{
               fontSize: '.9125rem',
-              fontWeight: 700,
+              fontWeight: 500,
               lineHeight: '.9375rem',
               letterSpacing: '.03em',
-              whiteSpace: 'nowrap',
-              color: 'black',
+              color: 'text.primary',
               transition: 'color .5s ease-in-out',
               marginY: '.9125rem',
             }}

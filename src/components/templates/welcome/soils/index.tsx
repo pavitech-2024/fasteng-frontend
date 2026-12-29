@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import { ReactNode, useState } from 'react';
 import { PageWelcomeContainer as Container } from '@/components/organisms/pageContainer';
 import { ArrowDownIcon } from '@/assets';
+import { radius } from '@/components/config/theme/tokens';
 import DescriptionModal from '@/components/atoms/modals/description';
 
 export interface WelcomeData {
@@ -42,23 +43,11 @@ const WelcomeTemplateSoils = ({ welcomeData, stepperData, icon }: WelcomeTemplat
     <Container>
       <Box
         sx={{
-          position: 'absolute',
-          top: '160px',
-          left: 'calc(50% - 720px)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
-      >
-        {icon && <Box sx={{ transform: 'scale(3.5)' }}>{icon}</Box>}
-      </Box>
-      <Box
-        sx={{
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'start',
           alignItems: 'center',
+          columnGap: 3,
           pt: { mobile: 0, desktop: '4vh' },
           '@media only screen and (min-width: 1024px)': {
             flexDirection: 'row',
@@ -99,13 +88,12 @@ const WelcomeTemplateSoils = ({ welcomeData, stepperData, icon }: WelcomeTemplat
               <Box
                 color="primary"
                 sx={{
-                  textTransform: 'uppercase',
                   fontWeight: 700,
-                  fontSize: { mobile: '1.45rem', notebook: '2rem' },
+                  fontSize: { mobile: '1.375rem', notebook: '1.75rem' },
                   lineHeight: { mobile: '1.5rem', notebook: '2.05rem' },
                   textAlign: 'center',
                   pl: '15px',
-                  color: 'primary.main',
+                  color: 'primary.dark',
                   div: { color: 'primaryTons.darkGray' },
                 }}
               >
@@ -116,7 +104,7 @@ const WelcomeTemplateSoils = ({ welcomeData, stepperData, icon }: WelcomeTemplat
             <Box
               sx={{
                 bgcolor: 'primaryTons.white',
-                borderRadius: '10px',
+                borderRadius: `${radius.surface}px`,
                 p: modalOpen ? { mobile: '3vh 4vw', notebook: '25px' } : '2vh',
                 width: { mobile: '90vw', notebook: '500px', desktop: '550px' },
                 border: '1px solid',
@@ -171,53 +159,50 @@ const WelcomeTemplateSoils = ({ welcomeData, stepperData, icon }: WelcomeTemplat
                 }}
               >
                 <Typography
-                  color="primary"
+                  color="primary.dark"
                   sx={{
                     fontWeight: 700,
-                    textAlign: 'justify',
                     fontSize: '1rem',
                     mb: '16px',
                     span: {
                       color: 'primaryTons.mainGray',
-                      fontWeight: 500,
+                      fontWeight: 400,
                     },
                   }}
                 >
-                  • {t('navbar.materials')}:<span style={{ marginRight: '0.3rem' }}> {t('description.materials')}</span>
+                  {t('navbar.materials')}:<span style={{ marginRight: '0.3rem' }}> {t('description.materials')}</span>
                   <DescriptionModal title={t('navbar.materials')} description={t('description.long.materials')} />
                 </Typography>
                 <Typography
-                  color="primary"
+                  color="primary.dark"
                   sx={{
                     fontWeight: 700,
                     fontSize: '1rem',
                     mb: '16px',
-                    textAlign: 'justify',
                     span: {
                       color: 'primaryTons.mainGray',
-                      fontWeight: 500,
+                      fontWeight: 400,
                     },
                   }}
                 >
-                  • {t('navbar.essays')}:<span style={{ marginRight: '0.3rem' }}> {t('description.essays')}</span>
+                  {t('navbar.essays')}:<span style={{ marginRight: '0.3rem' }}> {t('description.essays')}</span>
                   <DescriptionModal title={t('navbar.essays')} description={t('description.long.essays')} />
                 </Typography>
                 {descriptionData.map((element: any) => (
                   <Typography
-                    color="primary"
+                    color="primary.dark"
                     sx={{
                       fontWeight: 700,
                       fontSize: '1rem',
                       mb: '16px',
-                      textAlign: 'justify',
                       span: {
                         color: 'primaryTons.mainGray',
-                        fontWeight: 500,
+                        fontWeight: 400,
                       },
                     }}
                     key={element.name}
                   >
-                    • {element.name}:<span style={{ marginRight: '0.3rem' }}> {element.description}</span>
+                    {element.name}:<span style={{ marginRight: '0.3rem' }}> {element.description}</span>
                   </Typography>
                 ))}
               </Box>

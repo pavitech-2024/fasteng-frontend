@@ -26,6 +26,7 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
   const { deleteIggEssay } = new Igg_SERVICE();
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
 
   const [materialToEdit, setMaterialToEdit] = useState<any | null>(null);
   const [isEdit, setIsEdit] = useState(false);
@@ -51,6 +52,7 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
   const loadMaterials = useCallback(async () => {
     if (!user?._id) return;
 
+    setError(false);
     setLoading(true);
     try {
       const response = await service.getByUserId(user._id);
@@ -58,18 +60,19 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
       if (domain === 'asphalt') {
         // asphalt retorna um objeto { materials, fwdEssays, iggEssays, rtcdEssays, dduiEssays }
 
-        const data = response.data[0];
-        setMaterials(data.materials);
-        setFwdEssays(data.fwdEssays);
-        setIggEssays(data.iggEssays);
-        setRtcdEssays(data.rtcdEssays);
-        setDduiEssays(data.dduiEssays);
+        const data = response.data[0] ?? {};
+        setMaterials(data.materials ?? []);
+        setFwdEssays(data.fwdEssays ?? []);
+        setIggEssays(data.iggEssays ?? []);
+        setRtcdEssays(data.rtcdEssays ?? []);
+        setDduiEssays(data.dduiEssays ?? []);
       } else {
         // soils e concrete retornam só os materiais
         setMaterials(response.data);
       }
     } catch (err) {
       console.error(`Failed to load ${domain} materials:`, err);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -94,6 +97,7 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
         await loadMaterials();
       } catch (error) {
         console.error(`Failed to delete ${domain} material:`, error);
+        throw error;
       }
     },
     [domain, loadMaterials]
@@ -102,23 +106,24 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
   const addNewMaterial = useCallback(async () => {
     if (!user?._id) return;
 
+    setError(false);
     setLoading(true);
     try {
       const response = await service.getByUserId(user._id);
 
       if (domain === 'asphalt') {
-        console.log("entrou no addNewMaterial")
-        const data = response.data[0];
-        setMaterials(data.materials);
-        setFwdEssays(data.fwdEssays);
-        setIggEssays(data.iggEssays);
-        setRtcdEssays(data.rtcdEssays);
-        setDduiEssays(data.dduiEssays);
+        const data = response.data[0] ?? {};
+        setMaterials(data.materials ?? []);
+        setFwdEssays(data.fwdEssays ?? []);
+        setIggEssays(data.iggEssays ?? []);
+        setRtcdEssays(data.rtcdEssays ?? []);
+        setDduiEssays(data.dduiEssays ?? []);
       } else {
         setMaterials(response.data);
       }
     } catch (error) {
       console.error('Failed to load materials:', error);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -150,6 +155,7 @@ export const useMaterials = (domain: 'asphalt' | 'soils' | 'concrete') => {
     rtcdEssays,
     dduiEssays,
     loading,
+    error,
     loadMaterials,
     handleDeleteMaterial,
     addNewMaterial,

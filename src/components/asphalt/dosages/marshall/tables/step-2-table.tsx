@@ -1,58 +1,49 @@
 import { NoDataFound } from '@/components/util/tables';
-import Marshall_SERVICE from '@/services/asphalt/dosages/marshall/marshall.service';
 import useMarshallStore from '@/stores/asphalt/marshall/marshall.store';
-import { Box } from '@mui/material';
+import { Alert, Box, Chip } from '@mui/material';
 import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
-import { useState } from 'react';
-import { toast } from 'react-toastify';
-import { t } from 'i18next';
+import { useMemo, useState } from 'react';
+import { buildMissingEssaySummary, MaterialRow } from '../required-essays';
 
 interface Step2Props {
   header?: string;
-  rows: { _id: string; name: string; type: string }[];
+  rows: MaterialRow[];
   columns: GridColDef[];
 }
 
-const Step2Table = ({ rows, columns, header }: Step2Props & { marshall: Marshall_SERVICE }) => {
-  const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
-  const [currentToastId, setCurrentToastId] = useState<number | string | null>(null);
-  const { materialSelectionData, setData } = useMarshallStore();
-
-  // Função para mostrar aviso quando seleciona material
-  const showTestWarning = (materialType: string, materialName: string) => {
-    // Fecha o toast anterior se existir
-    if (currentToastId) {
-      toast.dismiss(currentToastId);
-    }
-    
-    let missingTests = '';
-    
-    if (['coarseAggregate', 'fineAggregate', 'filler'].includes(materialType)) {
-      missingTests = '• Ensaio de granulometria\n• Ensaio de massa específica';
-    } else if (['CAP', 'asphaltBinder'].includes(materialType)) {
-      missingTests = '• Ensaio do ligante asfáltico';
-    }
-    
-    if (missingTests) {
-      const toastId = toast.warning(
-        `⚠️ ${materialName}\n` +
-        `Verifique se possui:\n${missingTests}\n` +
-        'Sem esses ensaios, serão usados valores padrão.',
-        {
-          autoClose: 7000,
-          position: 'top-right',
-          style: { 
-            whiteSpace: 'pre-line',
-            minWidth: '300px',
-            maxWidth: '400px'
-          },
-          toastId: `material-${materialName}`,
-        }
+const EssayStatusChip = ({ essayStatus, missingEssays }: Pick<MaterialRow, 'essayStatus' | 'missingEssays'>) => {
+  switch (essayStatus) {
+    case 'checking':
+      return <Chip size="small" variant="outlined" label="Verificando ensaios..." />;
+    case 'unknown':
+      return <Chip size="small" variant="outlined" label="Não verificado" />;
+    case 'missing':
+      return (
+        <Chip
+          size="small"
+          variant="outlined"
+          color="warning"
+          label={`${missingEssays.length > 1 ? 'Faltam' : 'Falta'} ${missingEssays.join(', ')}`}
+        />
       );
-      
-      setCurrentToastId(toastId);
-    }
-  };
+    default:
+      return <Chip size="small" variant="outlined" color="success" label="Com ensaio" />;
+  }
+};
+
+const Step2Table = ({ rows, columns, header }: Step2Props) => {
+  const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
+  const { setData } = useMarshallStore();
+
+  const selectedRows = useMemo(
+    () =>
+      rowSelectionModel
+        .map((id) => rows.find((_, index) => index === id))
+        .filter((row): row is MaterialRow => Boolean(row)),
+    [rowSelectionModel, rows]
+  );
+
+  const missingEssaySummary = buildMissingEssaySummary(selectedRows);
 
   return (
     <Box
@@ -65,31 +56,22 @@ const Step2Table = ({ rows, columns, header }: Step2Props & { marshall: Marshall
     >
       <h3>{header}</h3>
 
+      {missingEssaySummary && (
+        <Alert severity="warning" sx={{ mb: 1.5, textAlign: 'left', whiteSpace: 'pre-line' }}>
+          {missingEssaySummary}
+        </Alert>
+      )}
+
       <Box>
         <DataGrid
           sx={{
             borderRadius: '10px',
             height: 300,
+            '& .missing-essay-row': { backgroundColor: 'rgba(255, 193, 7, 0.08)' },
           }}
-          onStateChange={() => {
-            // to do -> selecionar na tabela os materiais já selecionados que estão no store
-            // após a página ser recarregada
-          }}
+          getRowClassName={({ row }) => (row.essayStatus === 'missing' ? 'missing-essay-row' : '')}
           checkboxSelection
           onRowSelectionModelChange={(rowSelection) => {
-            // Verifica se são materiais NOVAMENTE selecionados
-            const newlySelected = rowSelection.filter(id => 
-              !rowSelectionModel.includes(id)
-            );
-            
-            // Para cada material novo selecionado, mostra aviso
-            newlySelected.forEach(index => {
-              const row = rows.find((_, i) => i === index);
-              if (row) {
-                showTestWarning(row.type, row.name);
-              }
-            });
-            
             if (rows.some((element) => element.type === 'CAP' || element.type === 'asphaltBinder')) {
               if (rowSelection.length > 2) {
                 rowSelection = [];
@@ -104,10 +86,13 @@ const Step2Table = ({ rows, columns, header }: Step2Props & { marshall: Marshall
             } else {
               const aggregates = [];
 
-              rowSelection.forEach((row, index) => {
+              rowSelection.forEach((rowIndex) => {
+                const row = rows[rowIndex];
+                if (!row) return;
+
                 aggregates.push({
-                  _id: rows[rowSelection[index]]._id,
-                  name: rows[rowSelection[index]].name,
+                  _id: row._id,
+                  name: row.name,
                 });
               });
 
@@ -117,15 +102,37 @@ const Step2Table = ({ rows, columns, header }: Step2Props & { marshall: Marshall
           }}
           rowSelectionModel={rowSelectionModel}
           disableColumnSelector
-          columns={columns.map((column) => ({
-            ...column,
-            disableColumnMenu: true,
-            sortable: false,
-            align: 'center',
-            headerAlign: 'center',
-            minWidth: 100,
-            flex: 1,
-          }))}
+          columns={columns.map((column) => {
+            if (column.field === 'name') {
+              return {
+                ...column,
+                renderCell: ({ row }) => (
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, width: '100%' }}>
+                    <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {row.name}
+                    </Box>
+                    <EssayStatusChip essayStatus={row.essayStatus} missingEssays={row.missingEssays} />
+                  </Box>
+                ),
+                disableColumnMenu: true,
+                sortable: false,
+                align: 'center',
+                headerAlign: 'center',
+                minWidth: 100,
+                flex: 1,
+              };
+            }
+
+            return {
+              ...column,
+              disableColumnMenu: true,
+              sortable: false,
+              align: 'center',
+              headerAlign: 'center',
+              minWidth: 100,
+              flex: 1,
+            };
+          })}
           rows={
             rows !== null
               ? rows.map((row, index) => ({

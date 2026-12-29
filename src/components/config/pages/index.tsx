@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 import useAuth from '@/contexts/auth';
 
@@ -28,6 +28,8 @@ const Pages = (props: PagesProps) => {
   const GetComponent = () => {
     const [OpenSidebar, setOpenSidebar] = useState<boolean>(false);
 
+    const closeSidebar = useCallback(() => setOpenSidebar(false), []);
+
     const navbar =
       Router.pathname.includes('asphalt/') ||
       Router.pathname.includes('soils/') ||
@@ -44,8 +46,8 @@ const Pages = (props: PagesProps) => {
     if (user && Router.pathname !== '/')
       return (
         <>
-          <Topbar setOpenSidebar={setOpenSidebar} />
-          {navbar && <Navbar open={OpenSidebar} app={Router.pathname.split('/')[1]} />}
+          <Topbar hasSidebar={navbar} openSidebar={OpenSidebar} setOpenSidebar={setOpenSidebar} />
+          {navbar && <Navbar open={OpenSidebar} app={Router.pathname.split('/')[1]} onClose={closeSidebar} />}
           <Box>{children}</Box>
         </>
       );

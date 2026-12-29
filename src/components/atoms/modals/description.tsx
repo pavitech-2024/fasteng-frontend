@@ -35,18 +35,21 @@ export default function DescriptionModal({ title, description }: IModal) {
 
   return (
     <React.Fragment>
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
-        <Button variant="outlined" onClick={handleClickOpen} sx={{ width: '200px' }}>
-          {t('description.read.more')}
-        </Button>
-      </div>
+      <Button
+        size="small"
+        onClick={handleClickOpen}
+        aria-label={`${t('description.read.more')}: ${title}`}
+        sx={{ px: 0.5 }}
+      >
+        {t('description.read.more')}
+      </Button>
 
       <BootstrapDialog onClose={handleClose} aria-labelledby="customized-dialog-title" open={open}>
-        <DialogTitle sx={{ m: 0, p: 2, textAlign: 'center' }} id="customized-dialog-title">
+        <DialogTitle sx={{ m: 0, p: 2, pr: 7 }} id="customized-dialog-title">
           {title}
         </DialogTitle>
         <IconButton
-          aria-label="close"
+          aria-label={t('description.close')}
           onClick={handleClose}
           sx={{
             position: 'absolute',
@@ -59,9 +62,7 @@ export default function DescriptionModal({ title, description }: IModal) {
           <CloseIcon />
         </IconButton>
         <DialogContent dividers>
-          <Typography gutterBottom sx={{ textAlign: 'justify' }}>
-            {description}
-          </Typography>
+          <Typography gutterBottom>{description}</Typography>
         </DialogContent>
       </BootstrapDialog>
     </React.Fragment>

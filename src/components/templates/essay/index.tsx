@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import StepDescription from '../../atoms/titles/step-description';
 import { PageGenericContainer as Container } from '@/components/organisms/pageContainer';
 import Header from '@/components/organisms/header';
+import { radius } from '@/components/config/theme/tokens';
 import Footer from '@/components/organisms/footer';
 import BodyEssay from '@/components/organisms/bodyEssay';
 import { useSessionStorage } from '../../../utils/hooks/useSessionStorage';
@@ -143,10 +144,10 @@ const EssayTemplate = ({
       <BodyEssay>
         <Box
           sx={{
-            width: { mobile: '90%', notebook: '80%' },
-            maxWidth: '2200px',
-            padding: '2rem',
-            borderRadius: '20px',
+            width: { mobile: 'calc(100% - 32px)', notebook: 'calc(100% - 64px)' },
+            maxWidth: '1600px',
+            p: { mobile: 2, notebook: 4 },
+            borderRadius: `${radius.surface}px`,
             bgcolor: 'primaryTons.white',
             border: '1px solid',
             borderColor: 'primaryTons.border',

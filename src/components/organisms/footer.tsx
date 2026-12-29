@@ -19,9 +19,14 @@ export const Footer = ({
   nextDisabled,
   handleNextClick,
 }: FooterProps) => {
-
   const isDosage = window.location.pathname.includes('dosages/');
-  const buttonText = isDosage ? t('footer.newDosage') : t('footer.newEssay');
+  const newRecordText = isDosage ? t('footer.newDosage') : t('footer.newEssay');
+
+  const getNextIcon = () => {
+    if (nextText === t('footer.next')) return <NextIcon />;
+    if (nextText === newRecordText) return undefined;
+    return <SaveIcon />;
+  };
 
   return (
     <Box
@@ -30,60 +35,28 @@ export const Footer = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        p: { mobile: '4vh 4vw', notebook: '3vh 6vw' },
+        gap: 2,
+        px: { mobile: 2, notebook: 4 },
+        py: 3,
       }}
     >
       <Button
         startIcon={<PreviousIcon />}
-        variant="contained"
+        variant="outlined"
+        color="inherit"
         disabled={previousDisabled}
         onClick={handlePreviousClick}
-        sx={{
-          bgcolor: 'secondaryTons.blue',
-          color: 'primaryTons.white',
-          height: '32px',
-          width: '140px',
-          fontSize: '1rem',
-          alignItems: 'center',
-
-          ':hover': {
-            transition: 'all 0.1s ease-in-out',
-            bgcolor: 'secondaryTons.blueDisabled',
-          },
-
-          ':active': {
-            transition: 'all 0.1s ease-in-out',
-            bgcolor: 'secondaryTons.blueClick',
-          },
-        }}
+        sx={{ minWidth: '128px', height: '40px' }}
       >
         {previousText}
       </Button>
 
       <Button
-        endIcon={
-          nextText === t('footer.next') ? <NextIcon /> : nextText === buttonText ? <></> : <SaveIcon />
-        }
+        endIcon={getNextIcon()}
         variant="contained"
         disabled={nextDisabled}
         onClick={handleNextClick}
-        sx={{
-          bgcolor: (nextText === buttonText) || (isDosage && buttonText === 'Nova dosagem') ? 'secondaryTons.orange' : 'secondaryTons.blue',
-          color: 'primaryTons.white',
-          height: '32px',
-          width: isDosage ? 'fit-content' : '140px',
-          fontSize: '1rem',
-
-          ':hover': {
-            transition: 'all 0.1s ease-in-out',
-            bgcolor: nextText === buttonText ? 'primary.main opacity: 0.8' : 'secondaryTons.blueDisabled',
-          },
-
-          ':active': {
-            transition: 'all 0.1s ease-in-out',
-            bgcolor: 'secondaryTons.blueClick',
-          },
-        }}
+        sx={{ minWidth: '128px', height: '40px' }}
       >
         {nextText}
       </Button>
