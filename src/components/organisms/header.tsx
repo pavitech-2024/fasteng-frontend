@@ -6,13 +6,14 @@ import { useRouter } from 'next/router';
 interface HeaderProps {
   title: string;
   subTitle?: string;
+  description?: string;
   link?: string;
   icon?: JSX.Element;
   image?: StaticImageData;
   children?: React.ReactNode | JSX.Element;
 }
 
-export const Header = ({ title, subTitle, link, icon, image, children }: HeaderProps) => {
+export const Header = ({ title, subTitle, description, link, icon, image, children }: HeaderProps) => {
   const { pathname } = useRouter();
   const isSuperpavePage = pathname.includes('superpave');
 
@@ -21,74 +22,42 @@ export const Header = ({ title, subTitle, link, icon, image, children }: HeaderP
       sx={{
         width: '100%',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: { mobile: 'stretch', notebook: 'center' },
         justifyContent: 'space-between',
-        p: { mobile: '4vh 2vw', notebook: '3vh 3vw' },
+        gap: 2,
+        px: { mobile: 2, notebook: 4 },
+        py: 3,
         flexDirection: { notebook: 'row', mobile: 'column' },
       }}
     >
       {!isSuperpavePage && (
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            mb: { mobile: '2vh', notebook: 0 },
-            gap: { mobile: '1rem', notebook: '3rem' },
-          }}
-        >
-          {image && <Image alt="essay icon" src={image} width={90} height={90} />}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: { notebook: 'min(100%, 200px)' } }}>
+          {image && <Image alt="" src={image} width={64} height={64} />}
           {icon}
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              marginRight: '2rem',
-            }}
-          >
-            <Typography
-              sx={{
-                textTransform: 'uppercase',
-                fontSize: { mobile: '1.65rem', notebook: '2rem' },
-                lineHeight: { mobile: '1.65rem', notebook: '2rem' },
-                color: 'primaryTons.darkGray',
-                fontWeight: 700,
-              }}
-            >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h1" sx={{ overflowWrap: 'break-word' }}>
               {title}
             </Typography>
             {subTitle && (
-              <Typography
-                sx={{
-                  textTransform: 'uppercase',
-                  fontSize: { mobile: '1.15rem', notebook: '1.5rem' },
-                  lineHeight: { mobile: '1.15rem', notebook: '1.5rem' },
-                  fontWeight: 500,
-                }}
-              >
-                {link && link !== '' ? (
-                  <Link
+              <Typography sx={{ fontSize: '.875rem', fontWeight: 500, color: 'primary.dark', mt: '4px' }}>
+                {link ? (
+                  <Box
+                    component={Link}
                     href={link}
                     target="standard"
                     download={link}
-                    style={{
-                      textDecoration: 'none',
-                      color: '#F29134', //primary.main
-                    }}
+                    sx={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: '3px' }}
                   >
                     {subTitle}
-                  </Link>
+                  </Box>
                 ) : (
-                  <Typography
-                    style={{
-                      textDecoration: 'none',
-                      color: '#F29134', //primary.main
-                      fontWeight: 500,
-                      fontSize: '1.5rem',
-                    }}
-                  >
-                    {subTitle}
-                  </Typography>
+                  subTitle
                 )}
+              </Typography>
+            )}
+            {description && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: '4px' }}>
+                {description}
               </Typography>
             )}
           </Box>

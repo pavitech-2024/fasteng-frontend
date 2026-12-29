@@ -5,16 +5,17 @@ interface ILoading {
   color?: 'secondary' | 'inherit' | 'info' | 'success' | 'warning' | 'error' | 'primary';
 }
 
-const Loading = ({ size = 60, color = 'secondary' }: ILoading) => {
+const Loading = ({ size = 40, color = 'primary' }: ILoading) => {
   return (
     <Box
+      role="status"
       sx={{
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
         width: '100%',
         height: '100%',
-        minHeight: '100vh',
+        minHeight: '50vh',
       }}
     >
       <CircularProgress size={size} color={color} />
