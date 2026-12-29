@@ -28,7 +28,7 @@ Os valores ficam em `src/components/config/theme/tokens.ts`; o tema os aplica ao
 - **Espaçamento**: múltiplos de 8px via `theme.spacing`.
 - **Raios**: 8px em controles, 12px em superfícies.
 - **Elevação**: borda para superfícies estáticas; sombra só em menus e diálogos.
-- **Controles**: mínimo de 36px; ações por ícone com 40px.
+- **Controles**: mínimo de 36px; ações por ícone com 40px; 28px dentro de `DataGrid`, onde o rótulo fica só para leitores de tela.
 - **Camadas**: `theme.zIndex`; sem números avulsos.
 
 ### Pontos de quebra
@@ -41,10 +41,10 @@ Os valores ficam em `src/components/config/theme/tokens.ts`; o tema os aplica ao
 
 ## Plano incremental
 
-1. Fundamentos no tema.
-2. Navegação e componentes compartilhados.
-3. Piloto: listagem de materiais e amostras.
-4. Início, catálogos de ensaios e normas, estrutura dos ensaios.
+1. Concluído: fundamentos no tema.
+2. Concluído: navegação e componentes compartilhados.
+3. Concluído: piloto na listagem de materiais e amostras.
+4. Concluído: início, boas-vindas, catálogos de ensaios e normas, estrutura dos ensaios.
 5. Próximos: dosagens (Marshall, Superpave, ABCP), Pro-MeDiNa, configurações e login.
 
 ## Como validar uma tela
