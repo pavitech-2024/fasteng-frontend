@@ -1,62 +1,37 @@
 import { NoDataFound } from '@/components/util/tables';
-import Marshall_SERVICE from '@/services/asphalt/dosages/marshall/marshall.service';
 import useMarshallStore from '@/stores/asphalt/marshall/marshall.store';
-import { Alert, Box } from '@mui/material';
+import { Alert, Box, Chip } from '@mui/material';
 import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
 import { useMemo, useState } from 'react';
-
-const REQUIRED_ESSAYS: Record<string, { key: string; label: string }[]> = {
-  coarseAggregate: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  fineAggregate: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  filler: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  CAP: [{ key: 'viscosityRotational', label: 'viscosidade rotacional' }],
-  asphaltBinder: [{ key: 'viscosityRotational', label: 'viscosidade rotacional' }],
-};
-
-const getRequiredEssayList = (materialType: string) => REQUIRED_ESSAYS[materialType] ?? [];
-
-const getMissingEssayText = (missingEssays: string[] = []) => {
-  if (!missingEssays.length) return 'Com ensaio';
-  if (missingEssays.length === 1) return `Falta ${missingEssays[0]}`;
-  return `Faltam ${missingEssays.join(', ')}`;
-};
-
-const getRowEssayStateClass = (row: { missingEssays?: string[] }) =>
-  (row.missingEssays?.length ?? 0) > 0 ? 'missing-essay-row' : 'has-essay-row';
+import { buildMissingEssaySummary, MaterialRow } from '../required-essays';
 
 interface Step2Props {
   header?: string;
-  rows: Array<{ _id: string; name: string; type: string; missingEssays?: string[] }>;
+  rows: MaterialRow[];
   columns: GridColDef[];
-  essaysByMaterial?: Record<string, string[]>;
-  essaysLoading?: boolean;
 }
 
-export const getRequiredEssayLabels = (materialType: string): string[] =>
-  getRequiredEssayList(materialType).map(({ label }) => label);
-
-export const buildMissingEssaySummary = (
-  selectedRows: Array<{ _id: string; name: string; type: string; missingEssays?: string[] }>
-): string => {
-  const invalidRows = selectedRows.filter(({ missingEssays }) => (missingEssays ?? []).length > 0);
-
-  if (invalidRows.length === 0) return '';
-
-  return invalidRows
-    .map(({ name, missingEssays = [] }) => `• ${name}: ${missingEssays.map((essay) => essay).join(', ')}`)
-    .join('\n');
+const EssayStatusChip = ({ essayStatus, missingEssays }: Pick<MaterialRow, 'essayStatus' | 'missingEssays'>) => {
+  switch (essayStatus) {
+    case 'checking':
+      return <Chip size="small" variant="outlined" label="Verificando ensaios..." />;
+    case 'unknown':
+      return <Chip size="small" variant="outlined" label="Não verificado" />;
+    case 'missing':
+      return (
+        <Chip
+          size="small"
+          variant="outlined"
+          color="warning"
+          label={`${missingEssays.length > 1 ? 'Faltam' : 'Falta'} ${missingEssays.join(', ')}`}
+        />
+      );
+    default:
+      return <Chip size="small" variant="outlined" color="success" label="Com ensaio" />;
+  }
 };
 
-const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: Step2Props & { marshall: Marshall_SERVICE }) => {
+const Step2Table = ({ rows, columns, header }: Step2Props) => {
   const [rowSelectionModel, setRowSelectionModel] = useState<GridRowSelectionModel>([]);
   const { setData } = useMarshallStore();
 
@@ -64,7 +39,7 @@ const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: 
     () =>
       rowSelectionModel
         .map((id) => rows.find((_, index) => index === id))
-        .filter((row): row is { _id: string; name: string; type: string; missingEssays?: string[] } => Boolean(row)),
+        .filter((row): row is MaterialRow => Boolean(row)),
     [rowSelectionModel, rows]
   );
 
@@ -82,7 +57,7 @@ const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: 
       <h3>{header}</h3>
 
       {missingEssaySummary && (
-        <Alert severity="warning" sx={{ mb: 1.5, textAlign: 'left' }}>
+        <Alert severity="warning" sx={{ mb: 1.5, textAlign: 'left', whiteSpace: 'pre-line' }}>
           {missingEssaySummary}
         </Alert>
       )}
@@ -92,20 +67,9 @@ const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: 
           sx={{
             borderRadius: '10px',
             height: 300,
-            '& .has-essay-row': {
-              backgroundColor: 'rgba(242, 145, 52, 0.08)',
-              '&:hover': {
-                backgroundColor: 'rgba(242, 145, 52, 0.12)',
-              },
-            },
-            '& .missing-essay-row': {
-              backgroundColor: 'rgba(255, 193, 7, 0.08)',
-              '&:hover': {
-                backgroundColor: 'rgba(255, 193, 7, 0.12)',
-              },
-            },
+            '& .missing-essay-row': { backgroundColor: 'rgba(255, 193, 7, 0.08)' },
           }}
-          getRowClassName={(params) => getRowEssayStateClass(params.row as { missingEssays?: string[] })}
+          getRowClassName={({ row }) => (row.essayStatus === 'missing' ? 'missing-essay-row' : '')}
           checkboxSelection
           onRowSelectionModelChange={(rowSelection) => {
             if (rows.some((element) => element.type === 'CAP' || element.type === 'asphaltBinder')) {
@@ -142,56 +106,14 @@ const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: 
             if (column.field === 'name') {
               return {
                 ...column,
-                renderCell: ({ row }) => {
-                  const missingEssayLabels = (row.missingEssays ?? []).map((essayKey: string) => {
-                    const definition = getRequiredEssayList(row.type).find((requiredEssay) => requiredEssay.key === essayKey);
-                    return definition?.label ?? essayKey;
-                  });
-                  const hasEssay = missingEssayLabels.length === 0;
-
-                  return (
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 1,
-                        width: '100%',
-                        minHeight: '100%',
-                      }}
-                    >
-                      <Box
-                        component="span"
-                        sx={{
-                          fontWeight: 700,
-                          color: hasEssay ? 'primary.main' : 'text.primary',
-                        }}
-                      >
-                        {row.name}
-                      </Box>
-
-                      <Box
-                        component="span"
-                        sx={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderRadius: '999px',
-                          backgroundColor: hasEssay ? 'rgba(242, 145, 52, 0.15)' : 'rgba(255, 193, 7, 0.15)',
-                          color: hasEssay ? 'primary.main' : '#8a6d3b',
-                          border: hasEssay ? '1px solid rgba(242, 145, 52, 0.4)' : '1px solid rgba(217, 164, 0, 0.4)',
-                          px: 1,
-                          py: 0.25,
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {hasEssay ? 'Com ensaio' : getMissingEssayText(missingEssayLabels)}
-                      </Box>
+                renderCell: ({ row }) => (
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, width: '100%' }}>
+                    <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {row.name}
                     </Box>
-                  );
-                },
+                    <EssayStatusChip essayStatus={row.essayStatus} missingEssays={row.missingEssays} />
+                  </Box>
+                ),
                 disableColumnMenu: true,
                 sortable: false,
                 align: 'center',
@@ -216,7 +138,6 @@ const Step2Table = ({ rows, columns, header, essaysByMaterial, essaysLoading }: 
               ? rows.map((row, index) => ({
                   ...row,
                   id: index,
-                  missingEssays: row.missingEssays ?? [],
                 }))
               : []
           }

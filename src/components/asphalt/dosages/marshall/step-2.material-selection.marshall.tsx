@@ -5,34 +5,42 @@ import { AsphaltMaterial } from '@/interfaces/asphalt';
 import materialsService from '@/services/asphalt/asphalt-materials.service';
 import Marshall_SERVICE from '@/services/asphalt/dosages/marshall/marshall.service';
 import useMarshallStore from '@/stores/asphalt/marshall/marshall.store';
-import { Box } from '@mui/material';
+import { Alert, Box, Button } from '@mui/material';
 import { GridColDef } from '@mui/x-data-grid';
 import { t } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
+import { AGGREGATE_TYPES, BINDER_TYPES, EssaysByMaterial, getEssayStatus } from './required-essays';
 import MaterialSelectionTable from './tables/step-2-table';
 
+// O backend recusa mais de 5 chamadas por minuto na mesma rota, então os
+// materiais são consultados em lotes, e não um a um.
+const MATERIALS_PER_REQUEST = 50;
+const RATE_LIMIT_WAIT_MS = 61_000;
+const MAX_RATE_LIMIT_RETRIES = 3;
 
+const isRateLimitError = (error: any): boolean => error?.response?.status === 429;
 
-const REQUIRED_ESSAYS: Record<string, { key: string; label: string }[]> = {
-  coarseAggregate: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  fineAggregate: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  filler: [
-    { key: 'granulometry', label: 'granulometria' },
-    { key: 'specificMass', label: 'massa específica' },
-  ],
-  CAP: [{ key: 'viscosityRotational', label: 'viscosidade rotacional' }],
-  asphaltBinder: [{ key: 'viscosityRotational', label: 'viscosidade rotacional' }],
+/** Código HTTP quando o servidor respondeu; senão, o código da falha de rede. */
+const getErrorCode = (error: any): string => String(error?.response?.status ?? error?.code ?? 'desconhecido');
+
+/**
+ * Ids que não voltarem na resposta ficam como `null` (não verificado).
+ * Erros são repassados, para quem chamou decidir se espera e repete.
+ */
+const fetchEssays = async (ids: string[]): Promise<EssaysByMaterial> => {
+  const result: EssaysByMaterial = Object.fromEntries(ids.map((id) => [id, null]));
+
+  const { data } = await materialsService.getMaterials(ids);
+
+  // `essays[i]` traz os ensaios de `materials[i]`.
+  data.materials.forEach(({ _id }, index: number) => {
+    const essays = data.essays[index];
+    if (Array.isArray(essays)) result[_id] = essays.map(({ essayName }) => essayName).filter(Boolean);
+  });
+
+  return result;
 };
-
-const AGGREGATE_TYPES = ['coarseAggregate', 'fineAggregate', 'filler', 'other'];
-const BINDER_TYPES = ['CAP', 'asphaltBinder'];
 
 const isAsphaltMaterial = (obj: any): boolean =>
   Boolean(obj && typeof obj === 'object' && obj._id && obj.name && obj.type && obj.userId);
@@ -70,8 +78,10 @@ const Marshall_Step2_MaterialSelection = ({
 }: EssayPageProps & { marshall: Marshall_SERVICE }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [materials, setMaterials] = useState<AsphaltMaterial[]>([]);
-  const [essaysByMaterial, setEssaysByMaterial] = useState<Record<string, string[]>>({});
-  const [essaysLoading, setEssaysLoading] = useState<boolean>(true);
+  const [essaysByMaterial, setEssaysByMaterial] = useState<EssaysByMaterial>({});
+  const [retryCount, setRetryCount] = useState(0);
+  const [isRateLimited, setIsRateLimited] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const { materialSelectionData } = useMarshallStore();
   const { user } = useAuth();
@@ -79,15 +89,6 @@ const Marshall_Step2_MaterialSelection = ({
   // StrictMode monta o componente duas vezes em dev: sem a trava, a lista de
   // materiais era buscada duas vezes a cada abertura.
   const materialsFetched = useRef(false);
-
-  const renderCount = useRef(0);
-renderCount.current += 1;
-console.log('[step2] render', renderCount.current, 'mount?', renderCount.current === 1);
-
-useEffect(() => {
-  console.log('[step2] MONTOU');
-  return () => console.log('[step2] DESMONTOU');
-}, []);
 
   useEffect(() => {
     if (materialsFetched.current) return;
@@ -124,69 +125,56 @@ useEffect(() => {
    */
   const materialIds = useMemo(() => materials.map(({ _id }) => _id).join(','), [materials]);
 
-  const essaysFetchedFor = useRef<string>('');
-
   useEffect(() => {
-    if (essaysFetchedFor.current === materialIds) return;
-    essaysFetchedFor.current = materialIds;
+    if (!materialIds) return;
 
-    if (!materialIds) {
-      // Só troca o estado se houver algo para limpar: `setEssaysByMaterial({})`
-      // incondicional cria objeto novo e provoca outro render.
-      setEssaysByMaterial((prev) => (Object.keys(prev).length === 0 ? prev : {}));
-      setEssaysLoading(false);
-      return;
+    let isActive = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    // Ao tentar de novo, só consulta o que ainda não foi verificado.
+    const ids = materialIds.split(',').filter((id) => !essaysByMaterial[id]);
+    const setChecked = (essays: EssaysByMaterial) => setEssaysByMaterial((prev) => ({ ...prev, ...essays }));
+
+    const check = async (batch: string[], retriesLeft: number) => {
+      try {
+        const essays = await fetchEssays(batch);
+        if (!isActive) return;
+        setIsRateLimited(false);
+        setChecked(essays);
+      } catch (error) {
+        if (!isActive) return;
+        if (!isRateLimitError(error) || retriesLeft === 0) {
+          console.warn('Não foi possível carregar os ensaios dos materiais:', error);
+          setErrorCode(getErrorCode(error));
+          setIsRateLimited(false);
+          setChecked(Object.fromEntries(batch.map((id) => [id, null])));
+          return;
+        }
+        setIsRateLimited(true);
+        timers.push(setTimeout(() => check(batch, retriesLeft - 1), RATE_LIMIT_WAIT_MS));
+      }
+    };
+
+    setErrorCode(null);
+    setEssaysByMaterial((prev) => Object.fromEntries(Object.entries(prev).filter(([, essays]) => essays)));
+    for (let i = 0; i < ids.length; i += MATERIALS_PER_REQUEST) {
+      check(ids.slice(i, i + MATERIALS_PER_REQUEST), MAX_RATE_LIMIT_RETRIES);
     }
 
-    let isMounted = true;
-    setEssaysLoading(true);
-
-    Promise.all(
-      materials.map(async (material) => {
-        try {
-          const response = await materialsService.getMaterial(material._id);
-          const essays = Array.isArray(response?.data?.essays) ? response.data.essays : [];
-          const names = essays.map((essay: { essayName?: string }) => essay.essayName).filter(Boolean);
-          return [material._id, names] as const;
-        } catch (error) {
-          console.warn(`Não foi possível carregar ensaios do material ${material._id}:`, error);
-          return [material._id, []] as const;
-        }
-      })
-    )
-      .then((entries) => {
-        if (isMounted) setEssaysByMaterial(Object.fromEntries(entries));
-      })
-      .catch((error) => {
-        console.error('Erro ao montar estado dos ensaios dos materiais:', error);
-        // Libera nova tentativa quando a lista mudar.
-        essaysFetchedFor.current = '';
-      })
-      .finally(() => {
-        if (isMounted) setEssaysLoading(false);
-      });
-
     return () => {
-      isMounted = false;
+      isActive = false;
+      timers.forEach(clearTimeout);
     };
-  }, [materialIds]);
+  }, [materialIds, retryCount]);
 
-  const missingEssaysOf = (material: { _id: string; type: string }): string[] => {
-    // Enquanto a consulta roda, não acusar falta: a tela piscava "sem ensaio"
-    // em tudo e depois corrigia.
-    if (essaysLoading) return [];
-
-    const existing = essaysByMaterial[material._id] ?? [];
-    return (REQUIRED_ESSAYS[material.type] ?? []).filter(({ key }) => !existing.includes(key)).map(({ key }) => key);
-  };
+  const hasFailedChecks = Object.values(essaysByMaterial).includes(null);
 
   const rowsOf = (types: string[]) =>
     materials
       .filter(({ type }) => types.includes(type))
-      .map(({ _id, name, type }) => ({ _id, name, type, missingEssays: missingEssaysOf({ _id, type }) }));
+      .map(({ _id, name, type }) => ({ _id, name, type, ...getEssayStatus({ _id, type }, essaysByMaterial) }));
 
-  const aggregateRows = useMemo(() => rowsOf(AGGREGATE_TYPES), [materials, essaysByMaterial, essaysLoading]);
-  const binderRows = useMemo(() => rowsOf(BINDER_TYPES), [materials, essaysByMaterial, essaysLoading]);
+  const aggregateRows = useMemo(() => rowsOf(AGGREGATE_TYPES), [materials, essaysByMaterial]);
+  const binderRows = useMemo(() => rowsOf(BINDER_TYPES), [materials, essaysByMaterial]);
 
   const columns: GridColDef[] = [
     { field: 'name', headerName: t('name'), valueFormatter: ({ value }) => `${value}` },
@@ -208,23 +196,29 @@ useEffect(() => {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <MaterialSelectionTable
-        rows={aggregateRows}
-        columns={columns}
-        header={t('asphalt.materials.aggregates')}
-        essaysByMaterial={essaysByMaterial}
-        essaysLoading={essaysLoading}
-        marshall={marshall}
-      />
+      {isRateLimited && (
+        <Alert severity="info">
+          O servidor limitou as consultas por alguns instantes. Os ensaios serão verificados de novo em cerca de 1
+          minuto.
+        </Alert>
+      )}
 
-      <MaterialSelectionTable
-        rows={binderRows}
-        columns={columns}
-        header={t('asphalt.materials.binders')}
-        essaysByMaterial={essaysByMaterial}
-        essaysLoading={essaysLoading}
-        marshall={marshall}
-      />
+      {hasFailedChecks && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => setRetryCount((count) => count + 1)}>
+              Tentar novamente
+            </Button>
+          }
+        >
+          Não foi possível verificar os ensaios de alguns materiais.{errorCode && ` (erro ${errorCode})`}
+        </Alert>
+      )}
+
+      <MaterialSelectionTable rows={aggregateRows} columns={columns} header={t('asphalt.materials.aggregates')} />
+
+      <MaterialSelectionTable rows={binderRows} columns={columns} header={t('asphalt.materials.binders')} />
     </Box>
   );
 };
