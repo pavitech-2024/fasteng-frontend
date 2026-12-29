@@ -1,5 +1,5 @@
 import { DropDownOption } from '@/components/atoms/inputs/dropDown';
-import MaterialsTemplate from '@/components/templates/materials';
+import MaterialsTemplate, { MaterialsError, MaterialsLoading } from '@/components/templates/materials';
 import CreateEditConcreteMaterialModal from '@/components/templates/modals/createEditConcreteMaterial';
 import useAuth from '@/contexts/auth';
 import { ConcreteMaterial } from '@/interfaces/concrete';
@@ -7,13 +7,12 @@ import concreteMaterialService from '@/services/concrete/concrete-materials.serv
 import { t } from 'i18next';
 import { useEffect, useState } from 'react';
 import { PageGenericContainer as Container } from '@/components/organisms/pageContainer';
-import Loading from '@/components/molecules/loading';
-import { Box } from '@mui/material';
 
 const ConcreteMaterials = () => {
   const [openModal, setOpenModal] = useState(false);
   const [materials, setMaterials] = useState<ConcreteMaterial[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<boolean>(false);
   const [materialToEdit, setMaterialToEdit] = useState<ConcreteMaterial>();
   const [isEdit, setIsEdit] = useState<boolean>(false);
 
@@ -28,6 +27,8 @@ const ConcreteMaterials = () => {
       })
       .catch((error) => {
         console.error('Failed to load materials:', error);
+        setError(true);
+        setLoading(false);
       });
   }, [user]);
 
@@ -40,10 +41,12 @@ const ConcreteMaterials = () => {
       setMaterials(updatedMaterials);
     } catch (error) {
       console.error('Failed to delete material:', error);
+      throw error;
     }
   };
 
   const addNewMaterial = () => {
+    setError(false);
     setLoading(true);
     concreteMaterialService
       .getMaterialsByUserId(user._id)
@@ -53,6 +56,8 @@ const ConcreteMaterials = () => {
       })
       .catch((error) => {
         console.error('Failed to load materials:', error);
+        setError(true);
+        setLoading(false);
       });
   };
 
@@ -70,9 +75,9 @@ const ConcreteMaterials = () => {
   return (
     <Container>
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-          <Loading />
-        </Box>
+        <MaterialsLoading />
+      ) : error ? (
+        <MaterialsError onRetry={addNewMaterial} />
       ) : (
         <MaterialsTemplate
           materials={materials}

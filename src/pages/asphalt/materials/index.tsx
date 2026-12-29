@@ -3,11 +3,9 @@ import { useEffect, useState } from 'react';
 import { DropDownOption } from '@/components/atoms/inputs/dropDown';
 import { AsphaltMaterial, AsphaltMaterialTypesEnum } from '@/interfaces/asphalt';
 import { t } from 'i18next';
-import MaterialsTemplate from '@/components/templates/materials';
+import MaterialsTemplate, { MaterialsError, MaterialsLoading } from '@/components/templates/materials';
 import CreateEditMaterialModal from '../../../components/templates/modals/createEditAsphaltMaterial';
 import { PageGenericContainer as Container } from '@/components/organisms/pageContainer';
-import Loading from '@/components/molecules/loading';
-import { Box } from '@mui/material';
 import { FWDAnalysis } from '@/stores/asphalt/fwd/fwd.store';
 import { IggData } from '@/stores/asphalt/igg/igg.store';
 import { RtcdData } from '@/stores/asphalt/rtcd/rtcd.store';
@@ -32,6 +30,7 @@ const Materials = () => {
     iggEssays,
     rtcdEssays,
     loading,
+    error,
     materials,
     addNewMaterial,
     handleEditMaterial,
@@ -55,9 +54,9 @@ const Materials = () => {
   return (
     <Container>
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
-          <Loading />
-        </Box>
+        <MaterialsLoading />
+      ) : error ? (
+        <MaterialsError onRetry={loadMaterials} />
       ) : (
         <MaterialsTemplate
           materials={materials}
