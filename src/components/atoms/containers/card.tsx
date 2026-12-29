@@ -3,6 +3,7 @@ import { Essay, Library, Standard } from '@/interfaces/common';
 import Image from 'next/image';
 import Link from 'next/link';
 import { PDFIcon } from '@/assets';
+import { radius } from '@/components/config/theme/tokens';
 
 interface CardContainerProps {
   children: JSX.Element | React.ReactNode;
@@ -11,21 +12,15 @@ interface CardContainerProps {
 export const CardContainer = ({ children }: CardContainerProps) => {
   return (
     <Container
+      maxWidth={false}
       sx={{
         display: 'grid',
-        gridTemplateColumns: {
-          mobile: 'repeat(auto-fill, 150px)',
-          notebook: 'repeat(auto-fill, 170px)',
-        },
-        gridTemplateRows: {
-          mobile: 'repeat(auto-fill, 200px)',
-          notebook: 'repeat(auto-fill, 220px)',
-        },
-        gap: '10px',
-        justifyContent: 'center',
+        gridTemplateColumns: { mobile: 'repeat(auto-fill, minmax(140px, 1fr))', notebook: 'repeat(auto-fill, 172px)' },
+        gridAutoRows: { mobile: '188px', notebook: '204px' },
+        gap: 1.5,
         width: '100%',
-        mb: '2vh',
-        p: '0 2vw',
+        px: { mobile: 2, notebook: 4 },
+        pb: 4,
       }}
     >
       {children}
@@ -41,99 +36,67 @@ interface CardProps {
 
 export const Card = ({ data, type, hrefLink, target }: CardProps) => {
   return (
-    <Link href={hrefLink} passHref style={{ textDecoration: 'none' }} target={target ? target : ''}>
-      <Box
+    <Box
+      component={Link}
+      href={hrefLink}
+      target={target ? target : ''}
+      sx={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: 'background.paper',
+        color: 'text.primary',
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: `${radius.surface}px`,
+        position: 'relative',
+        transition: 'border-color 0.15s ease',
+        ':hover': { borderColor: 'primary.main' },
+      }}
+    >
+      <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pt: 1.5 }}>
+        <Image src={data.icon} alt="" width={88} height={88} />
+      </Box>
+
+      <Typography
+        component="span"
         sx={{
-          width: { mobile: '150px', notebook: '170px' },
-          height: { mobile: '200px', notebook: '220px' },
           display: 'flex',
-          flexDirection: 'column',
-          bgcolor: 'primaryTons.white',
-          border: '0.0625rem solid',
-          borderColor: 'primaryTons.border',
-          borderRadius: '15px',
-          animation: '0.4s ease 0s 1 normal none running fadeUp',
-          cursor: 'pointer',
-          transition: 'all 0.6s ease 0s',
-          position: 'relative',
-          ':hover': {
-            bgcolor: 'primaryTons.border',
-            borderColor: 'rgba(48, 48, 48, 0.15)',
-          },
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '64px',
+          px: 1.5,
+          pb: 1,
+          textAlign: 'center',
+          fontWeight: 500,
+          fontSize: '.8125rem',
+          lineHeight: 1.3,
         }}
       >
-        <Box
-          sx={{
-            height: '65%',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Image src={data.icon} alt={data.key} width={95} height={95} />
-        </Box>
-
-        <Box
-          sx={{
-            height: '35%',
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'primaryTons.lightGray',
-            color: 'primaryTons.white',
-            borderRadius: '0 0 15px 15px',
-          }}
-        >
-          <Typography
-            sx={{
-              textAlign: 'center',
-              fontWeight: '500',
-              fontSize: '.85rem',
-              lineHeight: '.95rem',
-              p: '5px',
-            }}
-          >
-            {data.title}
-          </Typography>
-          {type === 'standard' ||
-            (type === 'library' && (
-              <>
-                <PDFIcon
-                  sx={{
-                    fontSize: 20,
-                    color: 'secondaryTons.red',
-                    position: 'absolute',
-                    right: 10,
-                    top: 10,
-                  }}
-                />
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    p: '2px 4px',
-                    borderRadius: '5px 0 0 5px',
-                    bgcolor: 'primary.main',
-                    position: 'absolute',
-                    right: 0,
-                    bottom: { mobile: '65px', notebook: '72px' },
-                  }}
-                >
-                  <Typography
-                    sx={{ textAlign: 'center', fontWeight: '400', fontSize: '12px', color: 'primaryTons.white' }}
-                  >
-                    {'standard' in data ? data.standard : null}
-                  </Typography>
-                </Box>
-              </>
-            ))}
-        </Box>
-      </Box>
-    </Link>
+        {data.title}
+      </Typography>
+      {type === 'library' && (
+        <>
+          <PDFIcon sx={{ fontSize: 20, color: 'error.main', position: 'absolute', right: 10, top: 10 }} />
+          {'standard' in data && data.standard && (
+            <Typography
+              component="span"
+              sx={{
+                position: 'absolute',
+                left: 10,
+                top: 10,
+                px: 0.75,
+                borderRadius: '4px',
+                fontSize: '.75rem',
+                bgcolor: 'background.default',
+              }}
+            >
+              {data.standard}
+            </Typography>
+          )}
+        </>
+      )}
+    </Box>
   );
 };

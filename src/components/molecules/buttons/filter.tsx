@@ -15,35 +15,17 @@ interface FilterProps {
 const Filter = ({ options, callback }: FilterProps) => {
   return (
     <Box
-      sx={{
-        display: 'flex',
-        justifyContent: { mobile: 'center', notebook: 'end' },
-        width: '100%',
-      }}
+      role="group"
+      sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: { mobile: 'flex-start', notebook: 'flex-end' } }}
     >
       {options.map((option) => (
         <Button
-          sx={{
-            fontSize: { desktop: '.95rem', notebook: '.85rem', mobile: '.75rem' },
-            lineHeight: { desktop: 'normal', notebook: '.85rem', mobile: '.75rem' },
-            fontWeight: '700',
-            maxWidth: { mobile: '85px', notebook: '100px', desktop: 'none' },
-            borderRadius: '0',
-            color: option.isSelected ? 'primaryTons.white' : 'primary.main',
-            bgcolor: option.isSelected ? 'primary.main' : 'primaryTons.border',
-            borderRight: '1px solid',
-            borderColor: 'primaryTons.white',
-            transition: 'all 0.3s ease-in-out',
-            ':hover': {
-              bgcolor: option.isSelected ? '#F2A255' : 'primary.main',
-              color: 'primaryTons.white',
-            },
-            ':first-of-type': { borderRadius: '12px 0 0 12px' },
-            ':last-child': { borderRadius: '0 12px 12px 0', borderRight: 'none' },
-          }}
           key={option.key}
-          variant="contained"
+          variant={option.isSelected ? 'contained' : 'outlined'}
+          color={option.isSelected ? 'primary' : 'inherit'}
+          aria-pressed={option.isSelected}
           onClick={() => callback(option.key)}
+          sx={{ border: '1px solid', borderColor: option.isSelected ? 'primary.main' : 'divider', px: 1.5 }}
         >
           {option.title}
         </Button>
