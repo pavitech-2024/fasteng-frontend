@@ -188,7 +188,7 @@ export default function Navbar({ open, app, onClose }: NavbarProps) {
     borderRadius: 1,
     color: 'primaryTons.white',
     textDecoration: 'none',
-    overflow: 'hidden',
+    overflow: 'clip',
     bgcolor: current ? 'primaryTons.lightGray' : 'transparent',
     boxShadow: current ? (theme) => `inset 3px 0 0 ${theme.palette.primary.main}` : 'none',
     ':hover': { bgcolor: 'primaryTons.lightGray' },
