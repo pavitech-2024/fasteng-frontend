@@ -53,3 +53,4 @@ Os valores ficam em `src/components/config/theme/tokens.ts`; o tema os aplica ao
 - Navegação completa por teclado, com foco visível.
 - Estados de carregamento, vazio, erro e sucesso.
 - `npm run lint`, `npm test` e `npm run build`.
+Alterações r/f
