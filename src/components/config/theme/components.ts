@@ -1,4 +1,5 @@
 import type { Components, Theme } from '@mui/material/styles';
+import { visuallyHidden } from '@mui/utils';
 import { colors, control, layout, radius, shadows } from './tokens';
 
 const focusRing = { outline: `2px solid ${colors.semantic.info}`, outlineOffset: '2px' };
@@ -35,7 +36,7 @@ export const components: Components<Theme> = {
     },
   },
   MuiContainer: { styleOverrides: { root: { margin: 0, padding: 0 } } },
-  MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': focusRing } } },
+  MuiButtonBase: { styleOverrides: { root: { fontFamily: 'inherit', '&.Mui-focusVisible': focusRing } } },
   MuiButton: {
     defaultProps: { disableElevation: true },
     styleOverrides: {
@@ -59,22 +60,24 @@ export const components: Components<Theme> = {
       notchedOutline: { borderColor: colors.neutral.controlBorder },
     },
   },
-  // Campos "standard" são o padrão dos formulários: rótulo fixo acima e caixa visível.
-  MuiInputLabel: {
+  MuiInputLabel: { styleOverrides: { root: { '&.Mui-focused': { color: colors.neutral.text } } } },
+  // MuiInput (variante "standard") é o campo padrão dos formulários: rótulo fixo acima e caixa visível.
+  // O seletor considera o campo, não a variante, porque há FormControl sem variant="standard" ao redor de Input.
+  MuiFormControl: {
     styleOverrides: {
-      root: { '&.Mui-focused': { color: colors.neutral.text } },
-      standard: {
-        transform: 'none',
-        fontSize: '0.875rem',
-        fontWeight: 500,
-        lineHeight: '20px',
-        maxWidth: '100%',
-        color: colors.neutral.text,
+      root: {
+        '&:has(> .MuiInputLabel-root + .MuiInput-root)': { paddingBottom: 8 },
+        '& > .MuiInputLabel-root:has(+ .MuiInput-root)': {
+          transform: 'none',
+          fontSize: '0.875rem',
+          fontWeight: 500,
+          lineHeight: '20px',
+          maxWidth: '100%',
+          color: colors.neutral.text,
+        },
       },
     },
   },
-  // Campos com rótulo acima precisam de respiro para não encostar no campo anterior.
-  MuiFormControl: { styleOverrides: { root: { '&:has(> .MuiInputLabel-standard)': { paddingBottom: 8 } } } },
   MuiInput: {
     styleOverrides: {
       root: {
@@ -103,6 +106,13 @@ export const components: Components<Theme> = {
   MuiDataGrid: {
     styleOverrides: {
       root: { borderColor: colors.neutral.border, borderRadius: radius.control },
+      // Na célula, o cabeçalho da coluna já identifica o campo; o rótulo permanece para leitores de tela.
+      cell: {
+        '& .MuiFormControl-root.MuiFormControl-root': { paddingBottom: 0 },
+        '& .MuiFormControl-root > .MuiInputLabel-root.MuiInputLabel-root': visuallyHidden,
+        '& .MuiInput-root.MuiInput-root': { minHeight: control.cellHeight, height: control.cellHeight, marginTop: 0 },
+        '& .MuiOutlinedInput-root': { height: control.cellHeight },
+      },
       columnHeaders: { color: colors.neutral.textSecondary, backgroundColor: colors.neutral.subtle },
     },
   },

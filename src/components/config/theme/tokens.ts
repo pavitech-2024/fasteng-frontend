@@ -19,7 +19,7 @@ export const colors = {
 
 export const radius = { control: 8, surface: 12 };
 
-export const control = { minHeight: 36, touch: 40 };
+export const control = { minHeight: 36, touch: 40, cellHeight: 28 };
 
 export const layout = {
   topbarHeight: 56,
