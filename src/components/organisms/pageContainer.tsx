@@ -1,4 +1,5 @@
 import { Container } from '@mui/material';
+import { layout } from '@/components/config/theme/tokens';
 
 interface PageProps {
   children?: React.ReactNode | JSX.Element;
@@ -7,9 +8,9 @@ interface PageProps {
 export const PageGenericContainer = ({ children }: PageProps) => (
   <Container
     sx={{
-      mt: '52px',
-      ml: { mobile: 0, notebook: '52px' },
-      width: { mobile: '100vw', notebook: 'calc(100vw - 52px)' },
+      mt: `${layout.topbarHeight}px`,
+      ml: { mobile: 0, notebook: `${layout.navbarWidth}px` },
+      width: { mobile: '100%', notebook: `calc(100% - ${layout.navbarWidth}px)` },
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -22,8 +23,8 @@ export const PageGenericContainer = ({ children }: PageProps) => (
 export const PageWelcomeContainer = ({ children }: PageProps) => (
   <Container
     sx={{
-      mt: '52px',
-      width: '100vw',
+      mt: `${layout.topbarHeight}px`,
+      width: '100%',
     }}
   >
     {children}
