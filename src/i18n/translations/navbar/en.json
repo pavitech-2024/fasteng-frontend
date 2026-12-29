@@ -26,5 +26,6 @@
   "description.abcp": "This dosage aims to ensure that the mixture meets specific strength, durability and workability requirements.",
   "navbar.label": "Main navigation",
   "navbar.toggle": "Open or close the menu",
-  "navbar.userMenu": "User menu"
+  "navbar.userMenu": "User menu",
+  "description.close": "Close"
 }

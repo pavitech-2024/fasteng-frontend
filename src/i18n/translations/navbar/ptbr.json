@@ -26,5 +26,6 @@
   "description.abcp": "Com dados da dosagem ABCP, insira na plataforma para determinar as proporções ideais de cimento, agregados, água e aditivos, garantindo qualidade e atendimento a requisitos específicos de concreto.",
   "navbar.label": "Navegação principal",
   "navbar.toggle": "Abrir ou fechar o menu",
-  "navbar.userMenu": "Menu do usuário"
+  "navbar.userMenu": "Menu do usuário",
+  "description.close": "Fechar"
 }
