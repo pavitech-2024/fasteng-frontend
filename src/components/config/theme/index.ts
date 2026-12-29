@@ -1,4 +1,7 @@
 import { createTheme } from '@mui/material/styles';
+import type {} from '@mui/x-data-grid/themeAugmentation';
+import { components } from './components';
+import { colors, radius } from './tokens';
 
 export const theme = createTheme({
   breakpoints: {
@@ -14,84 +17,46 @@ export const theme = createTheme({
 
   palette: {
     primary: {
-      main: '#F29134',
-      // Adicione tons aqui, se necessário
-      contrastText: '#fff', // Por exemplo
+      light: colors.brand.light,
+      main: colors.brand.main,
+      dark: colors.brand.text,
+      contrastText: colors.neutral.text,
     },
-    secondary: {
-      main: '#00A3FF',
-      // Adicione tons aqui, se necessário
-    },
+    secondary: { main: colors.semantic.info },
+    error: { main: colors.semantic.error },
+    success: { main: colors.semantic.success },
+    warning: { main: colors.semantic.warning },
+    info: { main: colors.semantic.info },
+    text: { primary: colors.neutral.text, secondary: colors.neutral.textSecondary },
+    background: { default: colors.neutral.background, paper: colors.neutral.surface },
+    divider: colors.neutral.border,
     primaryTons: {
-      white: '#FCFCFC',
-      background: '#F2F2F2',
-      border: '#E3E3E3',
-      lightGray: '#383838',
-      mainGray: '#212121',
-      darkGray: '#121212',
+      white: colors.neutral.surface,
+      background: colors.neutral.background,
+      border: colors.neutral.border,
+      lightGray: colors.shell.raised,
+      mainGray: colors.shell.base,
+      darkGray: colors.shell.darker,
     },
     secondaryTons: {
-      blue: '#00A3FF',
-      blueClick: '#008BDA',
+      blue: colors.semantic.info,
+      blueClick: '#085081',
       blueDisabled: '#7CD0FF',
       red: '#F23434',
-      green: '#43D16B',
+      green: colors.semantic.success,
       greenPM: '#07B811',
       yellowWarning: '#f0cb67',
     },
   },
 
+  shape: { borderRadius: radius.control },
+
   typography: {
     fontFamily: "'Roboto', sans-serif",
+    h1: { fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.3 },
+    h2: { fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.35 },
+    body2: { lineHeight: 1.5 },
   },
 
-  components: {
-    MuiCssBaseline: {
-      styleOverrides: {
-        body: {
-          m: 0,
-          p: 0,
-          boxSizing: 'border-box',
-          backgroundColor: '#F2F2F2',
-          color: '#2F3559',
-          fontWeight: '400',
-          overflowX: 'hidden',
-        },
-        a: {
-          textDecoration: 'none',
-        },
-        'body::-webkit-scrollbar': {
-          width: '12px',
-        },
-        'body::-webkit-scrollbar-track': {
-          background: '#FCFCFC',
-        },
-        'body::-webkit-scrollbar-thumb': {
-          backgroundColor: '#121212',
-          borderRadius: '20px',
-          border: '2px solid #F2F2F2',
-        },
-      },
-    },
-    MuiContainer: {
-      styleOverrides: {
-        root: {
-          margin: 0,
-          padding: 0,
-        },
-      },
-    },
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          borderRadius: '20px',
-          cursor: 'pointer',
-          boxShadow: 'unset',
-          ':hover': {
-            boxShadow: 'unset',
-          },
-        },
-      },
-    },
-  },
+  components,
 });
