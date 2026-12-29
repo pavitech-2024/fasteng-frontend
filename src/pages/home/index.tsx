@@ -13,6 +13,7 @@ import { JbrAnchor, LepAnchor } from '@/components/atoms/anchor/loginAnchors';
 
 //Styleds
 import { LoginImage } from '@/components/styles/styleds/login';
+import { layout } from '@/components/config/theme/tokens';
 
 const Home: NextPage = () => {
   const Router = useRouter();
@@ -37,129 +38,46 @@ const Home: NextPage = () => {
 
   return (
     <Container
+      maxWidth={false}
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'start',
         alignItems: 'center',
-        height: 'calc(100vh - 52px)',
-        width: '100vw',
-        p: '3vh 0',
-        mt: '52px',
+        minHeight: `calc(100vh - ${layout.topbarHeight}px)`,
+        mt: `${layout.topbarHeight}px`,
+        px: 2,
+        pt: { mobile: 4, notebook: 8 },
+        pb: 12,
       }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: { mobile: '17.5%', notebook: '25%' },
-          maxHeight: '250px',
-        }}
-      >
-        <Box
-          component="p"
-          sx={{
-            fontSize: { notebook: '1.25rem', mobile: '.85rem' },
-            fontWeight: '700',
-            color: 'primaryTons.lightGray',
-            m: 0,
-          }}
-        >
-          {t('home.welcome to')}
-        </Box>
+      <Typography variant="body2" color="text.secondary">
+        {t('home.welcome to')}
+      </Typography>
+      <LoginImage alt="Fasteng" src={LogoBlack} style={{ margin: '8px 0' }} />
+      <Typography sx={{ fontWeight: 500, textAlign: 'center' }}>{t('home.fast way to')}</Typography>
 
-        <LoginImage alt="Fasteng" src={LogoBlack} style={{ margin: '1vh 0' }} />
+      <Typography color="text.secondary" sx={{ maxWidth: '68ch', mt: 4, textAlign: 'center' }}>
+        {t('home.description')}
+      </Typography>
 
-        <Box
-          component="p"
-          sx={{
-            fontSize: { notebook: '1.25rem', mobile: '.85rem' },
-            fontWeight: 700,
-            color: 'primaryTons.lightGray',
-            textAlign: 'center',
-            m: 0,
-          }}
-        >
-          {t('home.fast way to')}
-        </Box>
-      </Box>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'row',
-          width: '50%',
-          justifyContent: 'space-between',
-          alignItems: 'end',
-          height: 'fit-content',
-        }}
-      >
-        <LepAnchor />
-        <JbrAnchor />
-      </Box>
-      <Box
-        sx={{
-          height: { mobile: '22.5%', notebook: '17.5%' },
-          maxHeight: { mobile: 'none', ultrawide: '150px' },
-          display: 'flex',
-          alignItems: 'center',
-          m: '1.5rem 0 0',
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            p: { mobile: '0 5vw', notebook: '0 15vw', ultrawide: '0 20vw' },
-            m: 0,
-          }}
-        >
-          <Typography
-            sx={{
-              fontSize: { desktop: '1.15rem', notebook: '1rem', mobile: '.9rem' },
-              fontWeight: 400,
-              color: 'primaryTons.darkGray',
-              textAlign: 'center',
-              maxWidth: '1395px',
-            }}
-          >
-            {t('home.description')}
-          </Typography>
-        </Box>
-      </Box>
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: {
-            mobile: '1fr',
-            tablet: '1fr',
-            notebook: '1fr 1fr 1fr',
-          },
-          gap: {
-            mobile: '10px 0',
-            notebook: '10px 15px',
-          },
-          justifyItems: 'center',
-          marginRight: { notebook: '55px', mobile: '0px' },
-          marginLeft: { notebook: '55px', mobile: '0px' },
-          padding: { mobile: '0 0 40px' },
-          height: { mobile: '18rem' },
-          flexDirection: { notebook: 'row', tablet: 'column', mobile: 'column' },
-          justifyContent: 'center',
-          scale: { mobile: '0.85' },
-          minWidth: 'fit-content',
-          maxWidth: '1400px',
-          pt: '2vh',
-
-          '@media only screen and (min-width: 768px)': {
-            width: '60%',
-          },
+          gridTemplateColumns: { mobile: '1fr', notebook: 'repeat(3, 1fr)' },
+          gap: 2,
+          width: '100%',
+          maxWidth: { mobile: '420px', notebook: '960px' },
+          mt: 4,
         }}
       >
         {Applications.map((app) => (
           <CardApp key={app.name} element={app} onClick={() => Router.push(app.path)} />
         ))}
+      </Box>
+
+      <Box sx={{ display: 'flex' }}>
+        <LepAnchor />
+        <JbrAnchor />
       </Box>
     </Container>
   );
